@@ -219,6 +219,7 @@ export async function saveUserProgressToApi(email, progressData, token = getAuth
   try {
     const res = await fetchWithRetry(`${API_BASE_URL}/api/users/${encodeURIComponent(normalizeEmail(email))}/progress`, {
       method: 'PUT',
+      keepalive: true,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` },
       body: JSON.stringify(progressPayload(progressData))
     });

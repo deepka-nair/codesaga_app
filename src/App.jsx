@@ -33,6 +33,9 @@ function App() {
 
   // Startup session verification & progress restoration
   useEffect(() => {
+    let disposed = false;
+    let refreshing = false;
+
     async function restoreSession() {
       try {
         const rawSession = localStorage.getItem('codesaga_session');
@@ -43,7 +46,7 @@ function App() {
         if (!cleanEmail) return;
 
         const dbRes = await getUserFromApi(cleanEmail);
-        if (getAuthToken() !== token) return;
+        if (disposed || getAuthToken() !== token) return;
 
         if (dbRes.success && dbRes.user) {
           login({ email: cleanEmail, name: dbRes.user.username, id: dbRes.user.userId }, dbRes.user);
@@ -69,9 +72,47 @@ function App() {
       });
     };
 
+    async function refreshProgress() {
+      const state = useStore.getState();
+      const email = state.user?.email;
+      const token = getAuthToken();
+      if (!email || !token || state.isGuest || refreshing) return;
+      const cached = loadLocalAccountProgress(email);
+      if (cached?.pendingCloudSync) {
+        syncAfterReconnect();
+        return;
+      }
+      refreshing = true;
+      try {
+        const result = await getUserFromApi(email);
+        if (disposed || getAuthToken() !== token || useStore.getState().user !== state.user) return;
+        if (loadLocalAccountProgress(email)?.progressRevision !== cached?.progressRevision) return;
+        if (result.success && result.user) login(state.user, result.user);
+        else if ([401, 403, 404].includes(result.status)) logout({ discardSession: true });
+      } finally {
+        refreshing = false;
+      }
+    }
+
+    function onVisibilityChange() {
+      if (document.visibilityState === 'visible') {
+        refreshProgress();
+      } else {
+        const { user, isGuest } = useStore.getState();
+        if (user?.email && !isGuest) flushPendingProgressSave(user.email);
+      }
+    }
+
     restoreSession();
     window.addEventListener('online', syncAfterReconnect);
-    return () => window.removeEventListener('online', syncAfterReconnect);
+    window.addEventListener('focus', refreshProgress);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      disposed = true;
+      window.removeEventListener('online', syncAfterReconnect);
+      window.removeEventListener('focus', refreshProgress);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, []);
 
   return (

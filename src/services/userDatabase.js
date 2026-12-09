@@ -130,7 +130,7 @@ export function debouncedSaveProgress(email, progressData, delayMs = 1500) {
     'certificateIssuedAt', 'worldCertificates'];
   const snapshot = Object.fromEntries(keys.map(key => [key, progressData[key]]));
   const revision = crypto.randomUUID?.() || String(Date.now()) + Math.random();
-  saveLocalAccountProgress(email, { ...snapshot, pendingCloudSync: revision });
+  saveLocalAccountProgress(email, { ...snapshot, pendingCloudSync: revision, progressRevision: revision });
   return debouncedSaveProgressToApi(email, snapshot, delayMs, result => {
     if (result.success && loadLocalAccountProgress(email)?.pendingCloudSync === revision) {
       saveLocalAccountProgress(email, { pendingCloudSync: null });

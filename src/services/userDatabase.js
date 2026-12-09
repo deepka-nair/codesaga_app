@@ -1,3 +1,4 @@
+import { loadLocalAccountProgress, saveLocalAccountProgress } from './accountService';
 /**
  * CodeSaga Database API Service (MongoDB Atlas via Express API)
  * -------------------------------------------------------------
@@ -7,8 +8,6 @@
 
 import {
   getUserFromApi,
-  registerUserInApi,
-  recordUserLoginInApi,
   saveUserProgressToApi,
   debouncedSaveProgressToApi,
   flushPendingProgressSaveToApi,
@@ -70,30 +69,6 @@ export async function getUserByEmail(email) {
 }
 
 /**
- * 2. REGISTER USER — Add/register user in MongoDB via Express API
- */
-export async function registerUser(email, username) {
-  const normalizedEmail = normalizeEmail(email);
-  if (!normalizedEmail || normalizedEmail.includes('guest_')) {
-    return { success: true, isGuest: true };
-  }
-
-  return await registerUserInApi(normalizedEmail, username);
-}
-
-/**
- * 3. UPDATE LAST LOGIN — Update user's last login timestamp in MongoDB
- */
-export async function updateLastLogin(email) {
-  const normalizedEmail = normalizeEmail(email);
-  if (!normalizedEmail || normalizedEmail.includes('guest_')) {
-    return { success: true, isGuest: true };
-  }
-
-  return await recordUserLoginInApi(normalizedEmail);
-}
-
-/**
  * 4. UPDATE PROGRESS — Persist user progress to MongoDB via Express API
  */
 export async function updateProgress(email, progressData = {}) {
@@ -148,9 +123,21 @@ export async function issueWorldCertificate(email, worldId) {
  * DEBOUNCED PROGRESS SAVE MECHANISM
  */
 export function debouncedSaveProgress(email, progressData, delayMs = 1500) {
-  return debouncedSaveProgressToApi(email, progressData, delayMs);
+  const keys = ['xp', 'level', 'coins', 'hearts', 'streak', 'longestStreak', 'onboardingComplete',
+    'character', 'experienceLevel', 'learningGoal', 'dailyGoalMinutes', 'todayActivityMinutes', 'completedMissions', 'completedChapters', 'unlockedChapters', 'chapterStars',
+    'earnedAchievements', 'sqlProgress', 'pythonProgress', 'javaProgress', 'frontendProgress',
+    'cppProgress', 'backendProgress', 'certificateName', 'certificateIssued', 'certificateId',
+    'certificateIssuedAt', 'worldCertificates'];
+  const snapshot = Object.fromEntries(keys.map(key => [key, progressData[key]]));
+  const revision = crypto.randomUUID?.() || String(Date.now()) + Math.random();
+  saveLocalAccountProgress(email, { ...snapshot, pendingCloudSync: revision });
+  return debouncedSaveProgressToApi(email, snapshot, delayMs, result => {
+    if (result.success && loadLocalAccountProgress(email)?.pendingCloudSync === revision) {
+      saveLocalAccountProgress(email, { pendingCloudSync: null });
+    }
+  });
 }
 
-export function flushPendingProgressSave() {
-  return flushPendingProgressSaveToApi();
+export function flushPendingProgressSave(email) {
+  return flushPendingProgressSaveToApi(email);
 }

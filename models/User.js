@@ -28,6 +28,7 @@ const userSchema = new mongoose.Schema({
     default: null,
     select: false
   },
+  sessionVersion: { type: Number, default: 0 },
   verified: {
     type: Boolean,
     default: true

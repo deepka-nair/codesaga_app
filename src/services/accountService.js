@@ -4,11 +4,7 @@
 // persistent account verification, per-account progress isolation,
 // and MongoDB Atlas backend synchronization.
 
-import { 
-  registerUserInApi, 
-  saveUserProgressToApi,
-  getUserFromApi 
-} from './apiService';
+import { getUserFromApi } from './apiService';
 
 const ACCOUNTS_KEY = 'codesaga_verified_accounts';
 const LAST_EMAIL_KEY = 'codesaga_last_active_email';
@@ -62,10 +58,7 @@ export function registerAccount(email) {
   }
   setLastActiveEmail(norm);
 
-  // Non-blocking MongoDB backend registration
-  registerUserInApi(norm).catch((err) => {
-    console.warn('Background MongoDB registration error:', err);
-  });
+
 }
 
 /**
@@ -135,25 +128,6 @@ export function saveLocalAccountProgress(email, progress) {
     }));
   } catch (e) {
     console.error('Failed to save local account progress:', e);
-  }
-}
-
-/**
- * Save user progress locally and trigger non-blocking MongoDB backend sync
- */
-export function saveAccountProgress(email, progress) {
-  const norm = normalizeEmail(email);
-  if (!norm || norm.includes('guest_')) return;
-
-  saveLocalAccountProgress(norm, progress);
-
-  // Background non-blocking MongoDB sync
-  try {
-    saveUserProgressToApi(norm, progress).catch((err) => {
-      console.warn('Background MongoDB sync error:', err);
-    });
-  } catch (e) {
-    // Ignore synchronous initiation errors
   }
 }
 

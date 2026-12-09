@@ -5,7 +5,7 @@ import crypto from 'crypto';
 import User from '../models/User.js';
 
 const router = express.Router();
-const DEVELOPER_EMAIL = 'deepkav5008.sse@saveetha.com';
+const developerEmails = new Set(['deepkav5008.sse@saveetha.com', 'deepkanair8@gmail.com']);
 
 const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 
@@ -21,14 +21,14 @@ const maskEmail = (email) => {
   return `${local[0]}${'*'.repeat(Math.max(1, local.length - 2))}${local.slice(-1)}@${domain}`;
 };
 
-/**
- * Robust secret key for HMAC token signing and verification.
- * Sourced from SESSION_SECRET or JWT_SECRET if present; falls back to a deterministic SHA256
- * derived from MONGODB_URI to preserve validity across server restarts without external dependencies.
- */
-const AUTH_SECRET = process.env.SESSION_SECRET || 
-  process.env.JWT_SECRET || 
-  (process.env.MONGODB_URI ? crypto.createHash('sha256').update(process.env.MONGODB_URI + '_codesaga_auth_salt_2026').digest('hex') : 'codesaga_defensive_sec_key_2026_x89a1f');
+const processSecret = crypto.randomBytes(32);
+
+function sessionSecret() {
+  const configured = process.env.SESSION_SECRET || process.env.JWT_SECRET || process.env.MONGODB_URI;
+  return configured
+    ? crypto.createHmac('sha256', configured).update('codesaga-session-v2').digest()
+    : processSecret;
+}
 
 /**
  * Create a cryptographically signed, tamper-proof session token (HMAC-SHA256).
@@ -37,12 +37,12 @@ export const createAuthToken = (user) => {
   const payload = {
     userId: user.userId || user._id?.toString() || 'USR_UNKNOWN',
     email: normalizeEmail(user.email),
-    role: user.role || 'user',
+    version: user.sessionVersion || 0,
     iat: Date.now(),
     exp: Date.now() + (30 * 24 * 60 * 60 * 1000) // 30 days validity
   };
   const encodedPayload = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const signature = crypto.createHmac('sha256', AUTH_SECRET).update(encodedPayload).digest('base64url');
+  const signature = crypto.createHmac('sha256', sessionSecret()).update(encodedPayload).digest('base64url');
   return `${encodedPayload}.${signature}`;
 };
 
@@ -54,16 +54,16 @@ export const verifyAuthToken = (tokenStr) => {
   const parts = tokenStr.split('.');
   if (parts.length !== 2) return null;
   const [encodedPayload, signature] = parts;
-  const expectedSignature = crypto.createHmac('sha256', AUTH_SECRET).update(encodedPayload).digest('base64url');
+  const expectedSignature = crypto.createHmac('sha256', sessionSecret()).update(encodedPayload).digest('base64url');
 
-  if (signature.length !== expectedSignature.length) return null;
+  if (!/^[A-Za-z0-9_-]{43}$/.test(signature)) return null;
   const sigBuf = Buffer.from(signature);
   const expBuf = Buffer.from(expectedSignature);
   if (!crypto.timingSafeEqual(sigBuf, expBuf)) return null;
 
   try {
     const payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8'));
-    if (payload.exp && Date.now() > payload.exp) return null;
+    if (!payload.email || !Number.isFinite(payload.exp) || Date.now() >= payload.exp) return null;
     return payload;
   } catch {
     return null;
@@ -84,6 +84,28 @@ export const extractAuthUser = (req) => {
   if (!token) return null;
   return verifyAuthToken(token);
 };
+
+export async function requireSession(req, res, next) {
+  const token = extractAuthUser(req);
+  if (!token) return res.status(401).json({ success: false, message: 'Please sign in.' });
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({ success: false, message: 'Database temporarily unavailable.' });
+  }
+  const user = await User.findOne({ email: token.email, userId: token.userId })
+    .select('email role sessionVersion').lean();
+  if (!user || (user.sessionVersion || 0) !== token.version) {
+    return res.status(401).json({ success: false, message: 'Please sign in again.' });
+  }
+  req.authUser = user;
+  next();
+}
+
+function requireAccountOwner(req, res, next) {
+  if (req.authUser.email !== normalizeEmail(req.params.email)) {
+    return res.status(403).json({ success: false, message: 'Access denied for this account.' });
+  }
+  next();
+}
 
 /**
  * In-memory sliding-window IP rate limiter for authentication endpoints.
@@ -120,7 +142,7 @@ setInterval(() => {
 }, 10 * 60 * 1000).unref();
 
 export const authRateLimiter = (req, res, next) => {
-  const ip = req.ip || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+  const ip = req.ip || req.socket?.remoteAddress || 'unknown';
   const now = Date.now();
   const record = loginAttempts.get(ip) || { count: 0, startTime: now };
 
@@ -259,6 +281,9 @@ const validatePassword = (password) => {
   if (password.length < 8) {
     return { valid: false, message: 'Password must be at least 8 characters long.' };
   }
+  if (Buffer.byteLength(password) > 72) {
+    return { valid: false, message: 'Password must fit within 72 UTF-8 bytes.' };
+  }
   if (!/[a-zA-Z]/.test(password)) {
     return { valid: false, message: 'Password must contain at least one letter.' };
   }
@@ -268,232 +293,132 @@ const validatePassword = (password) => {
   return { valid: true };
 };
 
-/**
- * GET /api/users/:email
- * Check if a user exists in codesaga_users and return their profile & password configuration status
- */
-router.get('/:email', async (req, res) => {
+const verificationRequests = new Map();
+const EMAIL_CODE_TTL = 10 * 60 * 1000;
+const validEmail = (email) => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+setInterval(() => {
+  for (const [email, request] of verificationRequests) {
+    if (request.expiresAt <= Date.now()) verificationRequests.delete(email);
+  }
+}, 60_000).unref();
+
+const emailVerificationRequired = (res) => res.status(401).json({
+  success: false, message: 'Verify your email with a new code before continuing.'
+});
+
+router.post('/email-code', authRateLimiter, async (req, res) => {
+  const email = normalizeEmail(req.body?.email);
+  if (!validEmail(email)) return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
+  const previous = verificationRequests.get(email);
+  if (previous && Date.now() - previous.sentAt < 30_000) {
+    return res.status(429).json({ success: false, message: 'Wait 30 seconds before requesting another code.' });
+  }
+  if (!process.env.RESEND_API_KEY || !process.env.OTP_FROM_EMAIL || mongoose.connection.readyState !== 1) {
+    return res.status(503).json({ success: false, message: 'Email verification is temporarily unavailable.' });
+  }
+
+  const code = String(crypto.randomInt(100000, 1000000));
+  const request = { code, sentAt: Date.now(), expiresAt: Date.now() + EMAIL_CODE_TTL, attempts: 5 };
+  verificationRequests.set(email, request);
   try {
-    const rawEmail = req.params.email;
-    const cleanEmail = normalizeEmail(rawEmail);
-
-    if (!cleanEmail || cleanEmail.includes('guest_')) {
-      return res.json({ success: true, exists: false, isGuest: true, hasPassword: false });
-    }
-
-    console.log(`[MongoDB User Lookup] Querying codesaga_users for: ${maskEmail(cleanEmail)}`);
-
-    if (mongoose.connection.readyState !== 1) {
-      console.warn('[MongoDB User Lookup] Database not connected (readyState !== 1).');
-      return res.json({
-        success: true,
-        exists: false,
-        offline: true,
-        message: 'Database temporarily unavailable.'
-      });
-    }
-
-    const user = await User.findOne({ email: cleanEmail }).select('+password_hash');
-
-    if (!user) {
-      console.log(`[MongoDB User Lookup] User not found: ${maskEmail(cleanEmail)}`);
-      return res.json({ success: true, exists: false, hasPassword: false });
-    }
-
-    // Developer role enforcement
-    if (cleanEmail === DEVELOPER_EMAIL && user.role !== 'developer') {
-      user.role = 'developer';
-      await user.save();
-    }
-
-    const hasPassword = Boolean(user.password_hash);
-    const userObj = user.toObject();
-    delete userObj.password_hash;
-
-    return res.json({
-      success: true,
-      exists: true,
-      hasPassword,
-      user: userObj
+    const delivery = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(10_000),
+      body: JSON.stringify({
+        from: process.env.OTP_FROM_EMAIL, to: [email], subject: 'Your CodeSaga verification code',
+        text: `Your CodeSaga verification code is ${code}. It expires in 10 minutes.`
+      })
     });
+    if (!delivery.ok) throw new Error(`Email provider HTTP ${delivery.status}`);
+    return res.json({ success: true, message: 'Check your email for a verification code.' });
+  } catch (error) {
+    if (verificationRequests.get(email) === request) verificationRequests.delete(email);
+    return safeErrorResponse(res, 503, 'Unable to send a verification code. Please try again.', error);
+  }
+});
+
+router.post('/verify-email-code', authRateLimiter, async (req, res) => {
+  const email = normalizeEmail(req.body?.email);
+  const request = verificationRequests.get(email);
+  if (!request?.code || request.expiresAt <= Date.now() || request.attempts <= 0) return emailVerificationRequired(res);
+  request.attempts--;
+  if (request.code !== req.body?.code) return emailVerificationRequired(res);
+
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({ success: false, message: 'Database temporarily unavailable.' });
+  }
+  request.code = null;
+  try {
+    const user = await User.findOne({ email }).select('_id').lean();
+    request.proof = crypto.randomBytes(32).toString('base64url');
+    request.expiresAt = Date.now() + EMAIL_CODE_TTL;
+    return res.json({ success: true, exists: Boolean(user), proof: request.proof });
+  } catch (error) {
+    if (verificationRequests.get(email) === request) verificationRequests.delete(email);
+    return safeErrorResponse(res, 503, 'Unable to verify your email.', error);
+  }
+});
+
+router.get('/:email', requireSession, requireAccountOwner, async (req, res) => {
+  const email = normalizeEmail(req.params.email);
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({ success: false, message: 'Database temporarily unavailable.' });
+  }
+  try {
+    const user = await User.findOne({ email }).select('-sessionVersion').lean();
+    if (!user) return res.status(404).json({ success: false, exists: false });
+    return res.json({ success: true, exists: true, user });
   } catch (error) {
     return safeErrorResponse(res, 500, 'Database lookup error', error);
   }
 });
 
-/**
- * POST /api/users
- * Create/register new user in codesaga_users collection with optional password_hash
- */
-router.post('/', async (req, res) => {
-  try {
-    const { email, username, password } = req.body;
+function saveVerifiedPassword(creatingAccount) {
+  return async (req, res) => {
+    const { email, username, password, proof } = req.body || {};
     const cleanEmail = normalizeEmail(email);
-    const cleanUsername = String(username || '').trim() || (cleanEmail.includes('@') ? cleanEmail.split('@')[0] : 'Detective');
-
-    if (!cleanEmail || cleanEmail.includes('guest_')) {
-      return res.json({ success: true, isGuest: true, user: { name: 'Guest Sleuth', email: null, role: 'guest' } });
+    const request = verificationRequests.get(cleanEmail);
+    if (!request?.proof || request.expiresAt <= Date.now() || request.proof !== proof) {
+      return emailVerificationRequired(res);
     }
-
-    console.log(`[MongoDB User Registration] Request for: ${maskEmail(cleanEmail)}`);
-
-    if (mongoose.connection.readyState !== 1) {
-      console.warn('[MongoDB User Registration] Database not connected.');
-      return res.status(503).json({ success: false, message: 'Database unavailable. Cannot register new user.' });
-    }
-
-    let user = await User.findOne({ email: cleanEmail }).select('+password_hash');
-
-    // If password provided, validate
-    let hashedPassword = null;
-    if (password) {
-      const passVal = validatePassword(password);
-      if (!passVal.valid) {
-        return res.status(400).json({ success: false, message: passVal.message });
-      }
-      hashedPassword = await bcrypt.hash(password, 12);
-    }
-
-    if (user) {
-      console.log(`[MongoDB User Registration] Existing user found: ${maskEmail(cleanEmail)}`);
-      user.lastLogin = new Date();
-      if (cleanEmail === DEVELOPER_EMAIL) {
-        user.role = 'developer';
-      }
-      if (hashedPassword) {
-        user.password_hash = hashedPassword;
-      }
-      await user.save();
-      const userObj = user.toObject();
-      delete userObj.password_hash;
-      const token = createAuthToken(user);
-      return res.json({ success: true, exists: true, created: false, user: userObj, token });
-    }
-
-    const role = cleanEmail === DEVELOPER_EMAIL ? 'developer' : 'user';
-    const userId = `USR_${Date.now().toString(36).toUpperCase()}`;
-
-    user = new User({
-      userId,
-      email: cleanEmail,
-      username: cleanUsername,
-      role,
-      password_hash: hashedPassword,
-      verified: true,
-      createdAt: new Date(),
-      lastLogin: new Date(),
-      xp: 0,
-      level: 1,
-      streak: 0,
-      coins: 0,
-      completedMissions: [],
-      completedChapters: [],
-      unlockedChapters: [1],
-      currentWorld: 'sql',
-      earnedAchievements: [],
-      worldProgress: {
-        sqlProgress: { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
-        pythonProgress: { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
-        javaProgress: { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
-        frontendProgress: { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
-        cppProgress: { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
-        backendProgress: { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] }
-      },
-      certificates: {
-        certificateIssued: false,
-        certificateId: '',
-        certificateIssuedAt: '',
-        certificateName: cleanUsername,
-        worldCertificates: {}
-      }
-    });
-
-    await user.save();
-    console.log(`[MongoDB User Registration] Successfully created user ${maskEmail(cleanEmail)} in codesaga_users`);
-
-    const userObj = user.toObject();
-    delete userObj.password_hash;
-    const token = createAuthToken(user);
-
-    return res.status(201).json({
-      success: true,
-      exists: true,
-      created: true,
-      user: userObj,
-      token
-    });
-  } catch (error) {
-    return safeErrorResponse(res, 500, 'User registration failed', error);
-  }
-});
-
-/**
- * POST /api/users/set-password
- * Set or reset CodeSaga password for a verified user email (Rate limited)
- */
-router.post('/set-password', authRateLimiter, async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    const cleanEmail = normalizeEmail(email);
-
-    console.log(`[MongoDB Set Password] Request received for: ${maskEmail(cleanEmail)}`);
-
-    if (!cleanEmail || cleanEmail.includes('guest_')) {
-      return res.status(400).json({ success: false, message: 'Guest accounts cannot configure passwords.' });
-    }
-
-    const passVal = validatePassword(password);
-    if (!passVal.valid) {
-      return res.status(400).json({ success: false, message: passVal.message });
-    }
-
+    const validation = validatePassword(password);
+    if (!validation.valid) return res.status(400).json({ success: false, message: validation.message });
     if (mongoose.connection.readyState !== 1) {
       return res.status(503).json({ success: false, message: 'Database temporarily unavailable.' });
     }
+    verificationRequests.delete(cleanEmail);
 
-    let user = await User.findOne({ email: cleanEmail }).select('+password_hash');
-    const hashedPassword = await bcrypt.hash(password, 12);
-
-    if (!user) {
-      const role = cleanEmail === DEVELOPER_EMAIL ? 'developer' : 'user';
-      const userId = `USR_${Date.now().toString(36).toUpperCase()}`;
-      const username = cleanEmail.split('@')[0];
-
-      user = new User({
-        userId,
-        email: cleanEmail,
-        username,
-        role,
-        password_hash: hashedPassword,
-        verified: true,
-        createdAt: new Date(),
-        lastLogin: new Date()
-      });
-    } else {
-      user.password_hash = hashedPassword;
-      user.lastLogin = new Date();
-      if (cleanEmail === DEVELOPER_EMAIL) {
-        user.role = 'developer';
+    try {
+      const password_hash = await bcrypt.hash(password, 12);
+      const role = developerEmails.has(cleanEmail) ? 'developer' : 'user';
+      const data = { password_hash, role, verified: true, lastLogin: new Date() };
+      let user;
+      if (creatingAccount) {
+        user = await User.create({
+          ...data, email: cleanEmail, userId: `USR_${crypto.randomUUID()}`,
+          username: String(username || '').trim().slice(0, 100) || cleanEmail.split('@')[0]
+        });
+      } else {
+        user = await User.findOneAndUpdate({ email: cleanEmail }, { $set: data, $inc: { sessionVersion: 1 } }, { new: true, runValidators: true });
+        if (!user) return res.status(404).json({ success: false, message: 'Account unavailable. Request a new code.' });
       }
+      const profile = user.toObject();
+      delete profile.password_hash;
+    delete profile.sessionVersion;
+      return res.status(creatingAccount ? 201 : 200).json({
+        success: true, user: profile, token: createAuthToken(user)
+      });
+    } catch (error) {
+      if (error.code === 11000) return res.status(409).json({ success: false, message: 'Account already exists. Sign in or request a password reset.' });
+      return safeErrorResponse(res, 500, 'Unable to save password. Request a new code to try again.', error);
     }
+  };
+}
 
-    await user.save();
-    console.log(`[MongoDB Set Password] Password saved successfully for: ${maskEmail(cleanEmail)}`);
-
-    const userObj = user.toObject();
-    delete userObj.password_hash;
-    const token = createAuthToken(user);
-
-    return res.status(200).json({
-      success: true,
-      message: 'Password set successfully',
-      user: userObj,
-      token
-    });
-  } catch (error) {
-    return safeErrorResponse(res, 500, 'Failed to configure password', error);
-  }
-});
+router.post('/', authRateLimiter, saveVerifiedPassword(true));
+router.post('/set-password', authRateLimiter, saveVerifiedPassword(false));
 
 /**
  * POST /api/users/login-password
@@ -501,12 +426,12 @@ router.post('/set-password', authRateLimiter, async (req, res) => {
  */
 router.post('/login-password', authRateLimiter, async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
     const cleanEmail = normalizeEmail(email);
 
     console.log(`[MongoDB Password Login] Request received for: ${maskEmail(cleanEmail)}`);
 
-    if (!cleanEmail || !password) {
+    if (!cleanEmail || typeof password !== 'string' || !password) {
       return res.status(400).json({ success: false, message: 'Incorrect email or password.' });
     }
 
@@ -544,13 +469,14 @@ router.post('/login-password', authRateLimiter, async (req, res) => {
     }
 
     user.lastLogin = new Date();
-    if (cleanEmail === DEVELOPER_EMAIL) {
+    if (developerEmails.has(cleanEmail)) {
       user.role = 'developer';
     }
     await user.save();
 
     const userObj = user.toObject();
     delete userObj.password_hash;
+    delete userObj.sessionVersion;
     const token = createAuthToken(user);
 
     return res.json({
@@ -565,50 +491,10 @@ router.post('/login-password', authRateLimiter, async (req, res) => {
 });
 
 /**
- * POST /api/users/login
- * Record user login timestamp in MongoDB
- */
-router.post('/login', async (req, res) => {
-  try {
-    const { email } = req.body;
-    const cleanEmail = normalizeEmail(email);
-
-    if (!cleanEmail || cleanEmail.includes('guest_')) {
-      return res.json({ success: true, isGuest: true });
-    }
-
-    console.log(`[MongoDB User Login] Record login for: ${maskEmail(cleanEmail)}`);
-
-    if (mongoose.connection.readyState !== 1) {
-      return res.json({ success: true, offline: true });
-    }
-
-    const user = await User.findOne({ email: cleanEmail }).select('+password_hash');
-    if (!user) {
-      return res.json({ success: true, exists: false });
-    }
-
-    user.lastLogin = new Date();
-    if (cleanEmail === DEVELOPER_EMAIL) {
-      user.role = 'developer';
-    }
-    await user.save();
-
-    const userObj = user.toObject();
-    delete userObj.password_hash;
-    const token = createAuthToken(user);
-
-    return res.json({ success: true, exists: true, user: userObj, token });
-  } catch (error) {
-    return safeErrorResponse(res, 500, 'Login failed', error);
-  }
-});
-
-/**
  * GET /api/users/:email/progress
  * Get progress stored in MongoDB (Ownership & authentication enforced)
  */
-router.get('/:email/progress', async (req, res) => {
+router.get('/:email/progress', requireSession, requireAccountOwner, async (req, res) => {
   try {
     const cleanEmail = normalizeEmail(req.params.email);
     if (!cleanEmail || cleanEmail.includes('guest_')) {
@@ -618,29 +504,12 @@ router.get('/:email/progress', async (req, res) => {
     console.log(`[MongoDB Progress Lookup] Fetch progress for: ${maskEmail(cleanEmail)}`);
 
     if (mongoose.connection.readyState !== 1) {
-      return res.json({ success: true, offline: true, progress: null });
+      return res.status(503).json({ success: false, message: 'Progress storage is temporarily unavailable.' });
     }
 
     const user = await User.findOne({ email: cleanEmail });
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
-    }
-
-    // Authorization & Ownership Verification:
-    // Prevents IDOR/BOLA by ensuring only the account owner or developer can read stored progress.
-    const authUser = extractAuthUser(req);
-    if (!authUser) {
-      return res.status(401).json({
-        success: false,
-        message: 'Authentication required to access user progress.'
-      });
-    }
-
-    if (normalizeEmail(authUser.email) !== cleanEmail && authUser.role !== 'developer') {
-      return res.status(403).json({
-        success: false,
-        message: 'Access denied: You cannot view progress for another detective account.'
-      });
     }
 
     return res.json({
@@ -668,7 +537,7 @@ router.get('/:email/progress', async (req, res) => {
  * PUT /api/users/:email/progress
  * Update progress snapshot in MongoDB (Ownership & authentication enforced + strict input validation)
  */
-router.put('/:email/progress', async (req, res) => {
+router.put('/:email/progress', requireSession, requireAccountOwner, async (req, res) => {
   try {
     const cleanEmail = normalizeEmail(req.params.email);
     if (!cleanEmail || cleanEmail.includes('guest_')) {
@@ -679,23 +548,7 @@ router.put('/:email/progress', async (req, res) => {
 
     if (mongoose.connection.readyState !== 1) {
       console.warn('[MongoDB Progress Update] Database not connected. Progress not saved to cloud.');
-      return res.json({ success: true, offline: true, message: 'Progress saved locally only' });
-    }
-
-    // Authorization & Ownership Verification
-    const authUser = extractAuthUser(req);
-    if (!authUser) {
-      return res.status(401).json({
-        success: false,
-        message: 'Authentication required to update user progress.'
-      });
-    }
-
-    if (normalizeEmail(authUser.email) !== cleanEmail && authUser.role !== 'developer') {
-      return res.status(403).json({
-        success: false,
-        message: 'Access denied: You cannot modify progress for another detective account.'
-      });
+      return res.status(503).json({ success: false, message: 'Progress storage is temporarily unavailable.' });
     }
 
     // Input Validation
@@ -705,50 +558,39 @@ router.put('/:email/progress', async (req, res) => {
     }
     const progressData = validation.clean;
 
-    const user = await User.findOne({ email: cleanEmail });
-    if (!user) {
-      return res.status(404).json({ success: false, message: 'User not found' });
+    const { worldProgress, certificates, worldCertificates, ...fields } = progressData;
+    for (const world of ['sql', 'python', 'java', 'frontend', 'cpp', 'backend']) {
+      const progress = worldProgress?.[world + 'Progress'];
+      for (const key of ['currentChapter', 'currentMissionIndex', 'completedChapters', 'completedMissions']) {
+        if (progress?.[key] !== undefined) fields['worldProgress.' + world + 'Progress.' + key] = progress[key];
+      }
     }
-
-    if (progressData.xp !== undefined) user.xp = progressData.xp;
-    if (progressData.level !== undefined) user.level = progressData.level;
-    if (progressData.coins !== undefined) user.coins = progressData.coins;
-    if (progressData.streak !== undefined) user.streak = progressData.streak;
-    if (progressData.completedMissions !== undefined) user.completedMissions = progressData.completedMissions;
-    if (progressData.completedChapters !== undefined) user.completedChapters = progressData.completedChapters;
-    if (progressData.unlockedChapters !== undefined) user.unlockedChapters = progressData.unlockedChapters;
-    if (progressData.currentWorld !== undefined) user.currentWorld = progressData.currentWorld;
-    if (progressData.earnedAchievements !== undefined) user.earnedAchievements = progressData.earnedAchievements;
-
-    if (progressData.worldProgress) {
-      user.worldProgress = {
-        sqlProgress: { ...user.worldProgress?.sqlProgress, ...progressData.worldProgress.sqlProgress },
-        pythonProgress: { ...user.worldProgress?.pythonProgress, ...progressData.worldProgress.pythonProgress },
-        javaProgress: { ...user.worldProgress?.javaProgress, ...progressData.worldProgress.javaProgress },
-        frontendProgress: { ...user.worldProgress?.frontendProgress, ...progressData.worldProgress.frontendProgress },
-        cppProgress: { ...user.worldProgress?.cppProgress, ...progressData.worldProgress.cppProgress },
-        backendProgress: { ...user.worldProgress?.backendProgress, ...progressData.worldProgress.backendProgress }
-      };
+    for (const key of ['certificateIssued', 'certificateId', 'certificateIssuedAt', 'certificateName']) {
+      if (certificates?.[key] !== undefined) fields['certificates.' + key] = certificates[key];
     }
-
-    if (progressData.certificates) {
-      user.certificates = { ...user.certificates, ...progressData.certificates };
+    for (const world of ['sql', 'python', 'java', 'frontend', 'cpp', 'backend']) {
+      const record = worldCertificates?.[world] || certificates?.worldCertificates?.[world];
+      if (record?.id && record?.issued_at) {
+        fields['certificates.worldCertificates.' + world] = {
+          id: String(record.id).slice(0, 50),
+          issued_at: String(record.issued_at).slice(0, 50),
+          world_id: world
+        };
+      }
     }
-    if (progressData.worldCertificates) {
-      user.certificates.worldCertificates = { ...user.certificates.worldCertificates, ...progressData.worldCertificates };
+    if (Object.keys(fields).length) {
+      const result = await User.updateOne({ email: cleanEmail }, { $set: fields }, { runValidators: true });
+      if (!result.matchedCount) return res.status(404).json({ success: false, message: 'User not found' });
     }
-
-    user.markModified('worldProgress');
-    user.markModified('certificates');
-
-    await user.save();
-    console.log(`[MongoDB Progress Update] Successfully saved progress for ${maskEmail(cleanEmail)} (XP: ${user.xp}, Level: ${user.level})`);
 
     return res.json({
       success: true,
       message: 'Progress updated successfully in MongoDB Atlas (codesaga_users)'
     });
   } catch (error) {
+    if (error.name === 'ValidationError' || error.name === 'CastError') {
+      return res.status(400).json({ success: false, message: 'Invalid saved progress.' });
+    }
     return safeErrorResponse(res, 500, 'Failed to update progress', error);
   }
 });
@@ -757,7 +599,7 @@ router.put('/:email/progress', async (req, res) => {
  * GET /api/users/:email/certificate
  * Retrieve certificate details for a user from MongoDB (Ownership & authentication enforced)
  */
-router.get('/:email/certificate', async (req, res) => {
+router.get('/:email/certificate', requireSession, requireAccountOwner, async (req, res) => {
   try {
     const cleanEmail = normalizeEmail(req.params.email);
     if (!cleanEmail || cleanEmail.includes('guest_')) {
@@ -771,22 +613,6 @@ router.get('/:email/certificate', async (req, res) => {
     const user = await User.findOne({ email: cleanEmail });
     if (!user) {
       return res.status(404).json({ success: false, message: 'User account not found.' });
-    }
-
-    // Authorization & Ownership Verification
-    const authUser = extractAuthUser(req);
-    if (!authUser) {
-      return res.status(401).json({
-        success: false,
-        message: 'Authentication required to access certificate details.'
-      });
-    }
-
-    if (normalizeEmail(authUser.email) !== cleanEmail && authUser.role !== 'developer') {
-      return res.status(403).json({
-        success: false,
-        message: 'Access denied: You cannot view certificates belonging to another account.'
-      });
     }
 
     const hasCert = Boolean(
@@ -814,33 +640,17 @@ router.get('/:email/certificate', async (req, res) => {
  * PUT /api/users/:email/certificate
  * Save or update certificate details (Ownership & authentication enforced)
  */
-router.put('/:email/certificate', async (req, res) => {
+router.put('/:email/certificate', requireSession, requireAccountOwner, async (req, res) => {
   try {
     const cleanEmail = normalizeEmail(req.params.email);
     if (!cleanEmail || cleanEmail.includes('guest_')) {
       return res.json({ success: true, isGuest: true });
     }
 
-    // Authorization & Ownership Verification
-    const authUser = extractAuthUser(req);
-    if (!authUser) {
-      return res.status(401).json({
-        success: false,
-        message: 'Authentication required to issue or update certificates.'
-      });
-    }
-
-    if (normalizeEmail(authUser.email) !== cleanEmail && authUser.role !== 'developer') {
-      return res.status(403).json({
-        success: false,
-        message: 'Access denied: You cannot modify certificates for another detective account.'
-      });
-    }
-
     const { worldId, certificateId, certificateIssuedAt, certificateName } = req.body;
 
     if (mongoose.connection.readyState !== 1) {
-      return res.json({ success: true, offline: true });
+      return res.status(503).json({ success: false, message: 'Certificate storage is temporarily unavailable.' });
     }
 
     const user = await User.findOne({ email: cleanEmail });

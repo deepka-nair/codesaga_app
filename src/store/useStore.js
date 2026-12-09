@@ -5,8 +5,9 @@ import {
   registerAccount, 
   setLastActiveEmail, 
   loadLocalAccountProgress, 
-  saveAccountProgress
+  saveLocalAccountProgress
 } from '../services/accountService';
+import { setAuthToken } from '../services/apiService';
 import { 
   debouncedSaveProgress, 
   flushPendingProgressSave 
@@ -326,7 +327,7 @@ const useStore = create(
         setLastActiveEmail(emailKey);
 
         const localState = loadLocalAccountProgress(emailKey) || {};
-        const isDev = emailKey === 'deepkanair8@gmail.com' || emailKey === 'deepkav5008.sse@saveetha.com' || cloudProgress?.role === 'developer' || userData?.role === 'developer';
+        const isDev = cloudProgress?.role === 'developer' || userData?.role === 'developer';
         const roleVal = isDev ? 'developer' : (cloudProgress?.role || userData?.role || 'user');
 
         const userObj = {
@@ -337,16 +338,20 @@ const useStore = create(
           role: roleVal
         };
 
-        const mergedProgress = {
-          ...localState,
-          ...(cloudProgress || {})
-        };
+        const cloud = { ...cloudProgress, ...cloudProgress?.worldProgress, ...cloudProgress?.certificates };
+        const mergedProgress = localState.pendingCloudSync
+          ? { ...cloud, ...localState }
+          : { ...localState, ...cloud };
 
         set({
           user: userObj,
           isGuest: false,
           syncError: null,
           onboardingComplete: mergedProgress.onboardingComplete ?? true,
+          experienceLevel: mergedProgress.experienceLevel ?? '',
+          learningGoal: mergedProgress.learningGoal ?? '',
+          dailyGoalMinutes: mergedProgress.dailyGoalMinutes ?? 20,
+          todayActivityMinutes: mergedProgress.todayActivityMinutes ?? 0,
           xp: mergedProgress.xp ?? 0,
           level: mergedProgress.level ?? 1,
           coins: mergedProgress.coins ?? 70,
@@ -359,11 +364,11 @@ const useStore = create(
           chapterStars: mergedProgress.chapterStars ?? {},
           earnedAchievements: Array.isArray(mergedProgress.earnedAchievements) ? mergedProgress.earnedAchievements : (Array.isArray(mergedProgress.achievements) ? mergedProgress.achievements : []),
           character: mergedProgress.character ?? 'm1',
-          certificateName: cloudProgress?.username || mergedProgress.username || mergedProgress.certificateName || userObj.name,
-          certificateIssued: Boolean(mergedProgress.certificate_issued || mergedProgress.certificateIssued),
-          certificateId: mergedProgress.certificate_id || mergedProgress.certificateId || '',
-          certificateIssuedAt: mergedProgress.certificate_issued_at || mergedProgress.certificateIssuedAt || '',
-          worldCertificates: mergedProgress.world_certificates || mergedProgress.worldCertificates || {},
+          certificateName: mergedProgress.certificateName || userObj.name,
+          certificateIssued: Boolean(mergedProgress.certificateIssued ?? mergedProgress.certificate_issued),
+          certificateId: mergedProgress.certificateId ?? mergedProgress.certificate_id ?? '',
+          certificateIssuedAt: mergedProgress.certificateIssuedAt || mergedProgress.certificate_issued_at || '',
+          worldCertificates: mergedProgress.worldCertificates || mergedProgress.world_certificates || {},
           sqlProgress: mergedProgress.sqlProgress ?? { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
           pythonProgress: mergedProgress.pythonProgress ?? { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
           javaProgress: mergedProgress.javaProgress ?? { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
@@ -372,12 +377,13 @@ const useStore = create(
           backendProgress: mergedProgress.backendProgress ?? { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] }
         });
 
-        // Persist local cache snapshot
-        saveAccountProgress(emailKey, mergedProgress);
+        if (localState.pendingCloudSync) debouncedSaveProgress(emailKey, get());
+        else saveLocalAccountProgress(emailKey, mergedProgress);
       },
 
       
       loginGuest: () => {
+        setAuthToken(null);
         const guestId = `guest_${Date.now()}`;
         try {
           localStorage.removeItem("codesaga_session");
@@ -411,45 +417,21 @@ const useStore = create(
       },
 
       
-      logout: () => {
+      logout: ({ discardSession = false } = {}) => {
         const state = get();
-        if (state.user && !state.isGuest) {
-          const emailKey = normalizeEmail(state.user.email);
-          const snapshot = {
-            xp: state.xp,
-            level: state.level,
-            coins: state.coins,
-            streak: state.streak,
-            longestStreak: state.longestStreak,
-            onboardingComplete: state.onboardingComplete,
-            character: state.character,
-            completedMissions: state.completedMissions,
-            completedChapters: state.completedChapters,
-            unlockedChapters: state.unlockedChapters,
-            chapterStars: state.chapterStars,
-            earnedAchievements: state.earnedAchievements,
-            sqlProgress: state.sqlProgress,
-            pythonProgress: state.pythonProgress,
-            javaProgress: state.javaProgress,
-            frontendProgress: state.frontendProgress,
-            cppProgress: state.cppProgress,
-            backendProgress: state.backendProgress
-          };
-
-          // Save local snapshot & flush pending debounced save to Google Sheets immediately
-          saveAccountProgress(emailKey, snapshot);
-          flushPendingProgressSave();
+        if (!discardSession && state.user && !state.isGuest) {
+          const email = normalizeEmail(state.user.email);
+          flushPendingProgressSave(email);
         }
 
-        try {
-          localStorage.removeItem("codesaga_session");
-        } catch (e) {}
-
-        set({ 
-          user: null, 
-          isGuest: false,
-          syncError: null,
-          onboardingComplete: false
+        setAuthToken(null);
+        setLastActiveEmail(null);
+        localStorage.removeItem('codesaga_session');
+        set({
+          ...useStore.getInitialState(),
+          isMuted: state.isMuted,
+          sfxVolume: state.sfxVolume,
+          bgmVolume: state.bgmVolume
         });
       },
 
@@ -530,7 +512,6 @@ const useStore = create(
 
         if (state.user && !state.isGuest) {
           const emailKey = normalizeEmail(state.user.email);
-          saveAccountProgress(emailKey, { ...state, ...newState });
           debouncedSaveProgress(emailKey, { ...state, ...newState });
         }
 
@@ -572,7 +553,6 @@ const useStore = create(
 
         if (state.user && !state.isGuest) {
           const emailKey = normalizeEmail(state.user.email);
-          saveAccountProgress(emailKey, { ...state, ...newState });
           debouncedSaveProgress(emailKey, { ...state, ...newState });
         }
 
@@ -581,6 +561,9 @@ const useStore = create(
     }),
     {
       name: 'codesaga-storage',
+      version: 1,
+      migrate: stored => ({ isMuted: stored?.isMuted, sfxVolume: stored?.sfxVolume, bgmVolume: stored?.bgmVolume }),
+      partialize: ({ isMuted, sfxVolume, bgmVolume }) => ({ isMuted, sfxVolume, bgmVolume }),
     }
   )
 );

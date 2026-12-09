@@ -15,8 +15,9 @@ import FrontendWorld from './screens/FrontendWorld';
 import CppWorld from './screens/CppWorld';
 import BackendWorld from './screens/BackendWorld';
 
-import { getUserFromApi } from './services/apiService';
-import { normalizeEmail } from './services/accountService';
+import { getAuthToken, getUserFromApi } from './services/apiService';
+import { loadLocalAccountProgress, normalizeEmail } from './services/accountService';
+import { debouncedSaveProgress, flushPendingProgressSave } from './services/userDatabase';
 
 // Protected Route Wrapper
 const ProtectedRoute = ({ children }) => {
@@ -28,45 +29,49 @@ const ProtectedRoute = ({ children }) => {
 };
 
 function App() {
-  const { login, logout, user, syncError, setSyncError } = useStore();
+  const { login, logout, syncError, setSyncError } = useStore();
 
   // Startup session verification & progress restoration
   useEffect(() => {
     async function restoreSession() {
       try {
-        const rawSession = localStorage.getItem("codesaga_session");
-        if (!rawSession) return;
-
+        const rawSession = localStorage.getItem('codesaga_session');
+        const token = getAuthToken();
+        if (!rawSession || !token) return;
         const session = JSON.parse(rawSession);
         const cleanEmail = normalizeEmail(session.email);
         if (!cleanEmail) return;
 
         const dbRes = await getUserFromApi(cleanEmail);
+        if (getAuthToken() !== token) return;
 
-        if (dbRes.success && dbRes.exists && dbRes.user) {
-          // Valid user in database — restore state
-          login(
-            { email: cleanEmail, name: dbRes.user.username || session.username || cleanEmail.split('@')[0], id: session.userId || dbRes.user.userId },
-            dbRes.user
-          );
-          setSyncError(null);
-        } else if (dbRes.success && dbRes.exists === false) {
-          // EXPLICITLY confirmed user does not exist -> clear session
-          localStorage.removeItem("codesaga_session");
-          logout();
+        if (dbRes.success && dbRes.user) {
+          login({ email: cleanEmail, name: dbRes.user.username, id: dbRes.user.userId }, dbRes.user);
+        } else if ([401, 403, 404].includes(dbRes.status)) {
+          logout({ discardSession: true });
         } else {
-          // Network failure / DB temporarily offline -> PRESERVE session & show non-blocking message
-          if (!user) {
-            login({ email: cleanEmail, name: session.username || cleanEmail.split('@')[0], id: session.userId || 'USR_OFFLINE' });
-          }
-          setSyncError("Unable to connect to CodeSaga's database. Progress will sync when connection is restored.");
+          setSyncError('Unable to verify your session. Please try signing in again.');
         }
       } catch (err) {
         console.warn("Session restore error:", err);
       }
     }
 
+    const syncAfterReconnect = () => {
+      const state = useStore.getState();
+      const email = state.user?.email;
+      if (!email || state.isGuest || !loadLocalAccountProgress(email)?.pendingCloudSync) return;
+      debouncedSaveProgress(email, state);
+      flushPendingProgressSave(email).then(result => {
+        if (getAuthToken() && useStore.getState().user?.email === email) {
+          setSyncError(result?.success ? null : 'Progress is saved on this device. Cloud sync is still unavailable.');
+        }
+      });
+    };
+
     restoreSession();
+    window.addEventListener('online', syncAfterReconnect);
+    return () => window.removeEventListener('online', syncAfterReconnect);
   }, []);
 
   return (

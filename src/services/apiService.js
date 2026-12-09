@@ -5,7 +5,7 @@
  * Never connects React/Vite directly to MongoDB and never exposes credentials.
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://codesaga-app-3.onrender.com';
+export const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'https://codesaga-app-3.onrender.com';
 
 const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 
@@ -45,9 +45,11 @@ async function fetchWithRetry(url, options = {}, retries = 3, delayMs = 1500) {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 12000);
-      const res = await fetch(url, { ...options, signal: controller.signal });
-      clearTimeout(timeoutId);
-      return res;
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timeoutId);
+      }
     } catch (err) {
       if (i === retries - 1) throw err;
       await new Promise((r) => setTimeout(r, delayMs * (i + 1)));
@@ -65,12 +67,9 @@ export async function getUserFromApi(email) {
   }
 
   try {
-    const res = await fetchWithRetry(`${API_BASE_URL}/api/users/${encodeURIComponent(cleanEmail)}`);
-    if (!res.ok) {
-      throw new Error(`API responded with status ${res.status}`);
-    }
-    const data = await res.json();
-    return data;
+    const res = await fetchWithRetry(`${API_BASE_URL}/api/users/${encodeURIComponent(cleanEmail)}`, { headers: getAuthHeaders() });
+    if (!res.ok) return { success: false, status: res.status };
+    return await res.json();
   } catch (error) {
     console.error('Error in getUserFromApi:', error);
     return { success: false, offline: true, message: error.message };
@@ -80,7 +79,7 @@ export async function getUserFromApi(email) {
 /**
  * Register a new user in MongoDB via Express API (with optional password)
  */
-export async function registerUserInApi(email, username, role = 'user', password = null) {
+export async function registerUserInApi(email, username, password, proof) {
   const cleanEmail = normalizeEmail(email);
   if (!cleanEmail || cleanEmail.includes('guest_')) {
     return { success: true, isGuest: true };
@@ -90,7 +89,7 @@ export async function registerUserInApi(email, username, role = 'user', password
     const res = await fetchWithRetry(`${API_BASE_URL}/api/users`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: cleanEmail, username, role, password })
+      body: JSON.stringify({ email: cleanEmail, username, password, proof })
     });
     const data = await res.json();
     if (!res.ok) {
@@ -147,7 +146,7 @@ export async function loginWithPasswordApi(email, password) {
 /**
  * Configure CodeSaga Password for verified user email via Express API
  */
-export async function setPasswordApi(email, password) {
+export async function setPasswordApi(email, password, proof) {
   const cleanEmail = normalizeEmail(email);
   if (!cleanEmail || !password) {
     return { success: false, message: 'Password is required.' };
@@ -157,7 +156,7 @@ export async function setPasswordApi(email, password) {
     const res = await fetchWithRetry(`${API_BASE_URL}/api/users/set-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: cleanEmail, password })
+      body: JSON.stringify({ email: cleanEmail, password, proof })
     });
     const data = await res.json();
     if (!res.ok) {
@@ -170,35 +169,6 @@ export async function setPasswordApi(email, password) {
   } catch (error) {
     console.error('Error in setPasswordApi:', error);
     return { success: false, offline: true, message: 'Unable to connect to CodeSaga backend. Please try again.' };
-  }
-}
-
-/**
- * Record user login timestamp in MongoDB via Express API
- */
-export async function recordUserLoginInApi(email) {
-  const cleanEmail = normalizeEmail(email);
-  if (!cleanEmail || cleanEmail.includes('guest_')) {
-    return { success: true, isGuest: true };
-  }
-
-  try {
-    const res = await fetchWithRetry(`${API_BASE_URL}/api/users/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: cleanEmail })
-    });
-    if (!res.ok) {
-      throw new Error(`API responded with status ${res.status}`);
-    }
-    const data = await res.json();
-    if (data.token) {
-      setAuthToken(data.token);
-    }
-    return data;
-  } catch (error) {
-    console.error('Error in recordUserLoginInApi:', error);
-    return { success: false, offline: true, message: error.message };
   }
 }
 
@@ -227,70 +197,64 @@ export async function getUserProgressFromApi(email) {
 /**
  * Save user progress snapshot to MongoDB via Express API (authenticated & ownership protected)
  */
-export async function saveUserProgressToApi(email, progressData) {
-  const cleanEmail = normalizeEmail(email);
-  if (!cleanEmail || cleanEmail.includes('guest_') || progressData?.isGuest) {
-    return { success: true, isGuest: true };
-  }
+export const worldProgressKeys = ['sqlProgress', 'pythonProgress', 'javaProgress', 'frontendProgress', 'cppProgress', 'backendProgress'];
 
+function progressPayload(state) {
+  const values = ['xp', 'level', 'coins', 'streak', 'completedMissions', 'completedChapters',
+    'unlockedChapters', 'currentWorld', 'earnedAchievements'];
+  const payload = Object.fromEntries(values.map(key => [key, state[key]]));
+  payload.worldProgress = {
+    ...state.worldProgress,
+    ...Object.fromEntries(worldProgressKeys.filter(key => state[key]).map(key => [key, state[key]]))
+  };
+  const certificateKeys = ['certificateIssued', 'certificateId', 'certificateName', 'certificateIssuedAt', 'worldCertificates'];
+  payload.certificates = {
+    ...state.certificates,
+    ...Object.fromEntries(certificateKeys.filter(key => state[key] !== undefined).map(key => [key, state[key]]))
+  };
+  return payload;
+}
+
+export async function saveUserProgressToApi(email, progressData, token = getAuthToken()) {
   try {
-    const headers = getAuthHeaders({ 'Content-Type': 'application/json' });
-    const res = await fetchWithRetry(`${API_BASE_URL}/api/users/${encodeURIComponent(cleanEmail)}/progress`, {
+    const res = await fetchWithRetry(`${API_BASE_URL}/api/users/${encodeURIComponent(normalizeEmail(email))}/progress`, {
       method: 'PUT',
-      headers,
-      body: JSON.stringify(progressData)
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` },
+      body: JSON.stringify(progressPayload(progressData))
     });
-    if (!res.ok) {
-      throw new Error(`API responded with status ${res.status}`);
-    }
-    return await res.json();
-  } catch (error) {
-    console.error('Error in saveUserProgressToApi:', error);
-    return { success: false, offline: true, message: error.message };
+    return res.ok ? await res.json() : { success: false, status: res.status };
+  } catch {
+    return { success: false, offline: true };
   }
 }
 
-/**
- * Debounced progress save helper
- */
-let debounceTimer = null;
-let pendingSave = null;
+const queues = new Map();
 
-export function debouncedSaveProgressToApi(email, progressData, delayMs = 1500) {
-  const cleanEmail = normalizeEmail(email);
-  if (!cleanEmail || cleanEmail.includes('guest_') || progressData?.isGuest) {
-    return;
-  }
-
-  pendingSave = { email: cleanEmail, progressData };
-
-  if (debounceTimer) {
-    clearTimeout(debounceTimer);
-  }
-
-  debounceTimer = setTimeout(async () => {
-    if (pendingSave) {
-      const { email: targetEmail, progressData: targetData } = pendingSave;
-      pendingSave = null;
-      await saveUserProgressToApi(targetEmail, targetData);
-    }
-  }, delayMs);
+export function debouncedSaveProgressToApi(email, progressData, delayMs = 1500, onSaved) {
+  const key = normalizeEmail(email);
+  if (!key || progressData.isGuest) return;
+  const queue = queues.get(key) || {};
+  queues.set(key, queue);
+  queue.pending = { progressData, token: getAuthToken(), onSaved };
+  clearTimeout(queue.timer);
+  queue.timer = setTimeout(() => flushPendingProgressSaveToApi(key), delayMs);
 }
 
-/**
- * Flush any pending debounced progress save immediately (e.g. on logout/page unload)
- */
-export async function flushPendingProgressSaveToApi() {
-  if (debounceTimer) {
-    clearTimeout(debounceTimer);
-    debounceTimer = null;
-  }
-  if (pendingSave) {
-    const { email: targetEmail, progressData: targetData } = pendingSave;
-    pendingSave = null;
-    return await saveUserProgressToApi(targetEmail, targetData);
-  }
-  return { success: true };
+export function flushPendingProgressSaveToApi(email) {
+  const key = normalizeEmail(email);
+  const queue = queues.get(key);
+  if (!queue) return Promise.resolve({ success: true });
+  clearTimeout(queue.timer);
+  if (!queue.pending) return queue.inFlight;
+  const { progressData, token, onSaved } = queue.pending;
+  queue.pending = null;
+  const request = Promise.resolve(queue.inFlight).then(() => saveUserProgressToApi(key, progressData, token));
+  queue.inFlight = request;
+  return request.then(result => {
+    onSaved?.(result);
+    if (queue.inFlight === request && !queue.pending) queues.delete(key);
+    return result;
+  });
 }
 
 /**

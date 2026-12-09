@@ -7,7 +7,8 @@ const SqlEditor = ({
   initialCode = '', 
   onExecuteResult, 
   hintList = [], 
-  onHintUsed 
+  onHintUsed,
+  onCodeChange
 }) => {
   const [code, setCode] = useState(initialCode);
   const [result, setResult] = useState(null);
@@ -125,7 +126,7 @@ const SqlEditor = ({
       <div style={{ position: 'relative' }}>
         <textarea
           value={code}
-          onChange={(e) => setCode(e.target.value)}
+          onChange={(e) => { setCode(e.target.value); onCodeChange?.(e.target.value); }}
           placeholder="WRITE YOUR DETECTIVE SQL QUERY HERE..."
           data-cursor="text"
           rows={5}

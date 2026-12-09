@@ -46,32 +46,26 @@ async function fetchWithRetry(url, options = {}, retries = 3, delayMs = 1500) {
   }
 }
 
-/**
- * 1. GET USER BY EMAIL — Check account existence & password requirement
- */
-export async function getUserFromApi(email) {
-  const cleanEmail = normalizeEmail(email);
-  if (!cleanEmail || cleanEmail.includes('guest_')) {
-    return { success: true, exists: false, isGuest: true, hasPassword: false };
-  }
-
+async function emailVerification(endpoint, body) {
   try {
-    const res = await fetchWithRetry(`${API_BASE_URL}/api/users/${encodeURIComponent(cleanEmail)}`);
-    if (!res.ok) {
-      return { success: false, message: `Server error (${res.status})` };
-    }
-    const data = await res.json();
-    return data;
-  } catch (error) {
-    console.error('[Mobile API] getUserFromApi error:', error);
-    return { success: false, offline: true, message: 'Unable to reach CodeSaga server. Check connection.' };
+    const response = await fetchWithRetry(API_BASE_URL + '/api/users/' + endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }, 1);
+    return await response.json();
+  } catch {
+    return { success: false, message: 'Unable to reach CodeSaga.' };
   }
 }
+
+export const sendEmailCode = email => emailVerification('email-code', { email });
+export const verifyEmailCode = (email, code) => emailVerification('verify-email-code', { email, code: code.trim() });
 
 /**
  * 2. REGISTER NEW USER — Register user in MongoDB Atlas
  */
-export async function registerUserInApi(email, username, password = null) {
+export async function registerUserInApi(email, username, password, proof) {
   const cleanEmail = normalizeEmail(email);
   if (!cleanEmail || cleanEmail.includes('guest_')) {
     return { success: true, isGuest: true };
@@ -81,7 +75,7 @@ export async function registerUserInApi(email, username, password = null) {
     const res = await fetchWithRetry(`${API_BASE_URL}/api/users`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: cleanEmail, username, password })
+      body: JSON.stringify({ email: cleanEmail, username, password, proof })
     });
     const data = await res.json();
     if (!res.ok) {
@@ -138,7 +132,7 @@ export async function loginWithPasswordApi(email, password) {
 /**
  * 4. SET PASSWORD — Set or reset password in MongoDB Atlas
  */
-export async function setPasswordApi(email, password) {
+export async function setPasswordApi(email, password, proof) {
   const cleanEmail = normalizeEmail(email);
   if (!cleanEmail || !password) {
     return { success: false, message: 'Password is required.' };
@@ -148,7 +142,7 @@ export async function setPasswordApi(email, password) {
     const res = await fetchWithRetry(`${API_BASE_URL}/api/users/set-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: cleanEmail, password })
+      body: JSON.stringify({ email: cleanEmail, password, proof })
     });
     const data = await res.json();
     if (!res.ok) {
@@ -161,29 +155,6 @@ export async function setPasswordApi(email, password) {
   } catch (error) {
     console.error('[Mobile API] setPasswordApi error:', error);
     return { success: false, offline: true, message: 'Unable to connect to CodeSaga server.' };
-  }
-}
-
-/**
- * 5. RECORD LOGIN — Update last login timestamp in MongoDB
- */
-export async function recordLoginInApi(email) {
-  const cleanEmail = normalizeEmail(email);
-  if (!cleanEmail || cleanEmail.includes('guest_')) return { success: true };
-  try {
-    const res = await fetchWithRetry(`${API_BASE_URL}/api/users/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: cleanEmail })
-    });
-    if (!res.ok) return { success: false };
-    const data = await res.json();
-    if (data.token) {
-      setMobileAuthToken(data.token);
-    }
-    return data;
-  } catch (e) {
-    return { success: false };
   }
 }
 

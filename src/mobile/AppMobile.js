@@ -13,7 +13,7 @@ import ScannerScreen from './screens/ScannerScreen';
 import CertificateModal from './screens/CertificateModal';
 import BottomNavBar from './components/BottomNavBar';
 
-import { saveUserProgressToApi, recordLoginInApi, getUserProgressFromApi } from './services/mobileApi';
+import { saveUserProgressToApi, getUserProgressFromApi, setMobileAuthToken } from './services/mobileApi';
 import mobileAudio from './services/mobileAudio';
 
 const STORAGE_KEY_SESSION = '@codesaga_mobile_session';
@@ -171,7 +171,7 @@ export default function AppMobile() {
 
   // Auth Callbacks
   const handleLoginSuccess = (user, cloudProgress) => {
-    recordLoginInApi(user.email);
+
     const newState = {
       ...DEFAULT_USER_STATE,
       user,
@@ -219,6 +219,7 @@ export default function AppMobile() {
 
   const handleLogout = async () => {
     mobileAudio.playClick();
+    setMobileAuthToken(null);
     await AsyncStorage.removeItem(STORAGE_KEY_SESSION).catch((e) =>
       console.warn('[Session] Remove error:', e)
     );

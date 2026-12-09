@@ -6,22 +6,24 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 import userRoutes from './routes/users.js';
+import tutorRoutes from './routes/tutor.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 dotenv.config({ path: path.join(__dirname, '.env') });
-if (!process.env.MONGODB_URI) {
-  dotenv.config({ path: path.join(__dirname, 'server', '.env') });
-}
+dotenv.config({ path: path.join(__dirname, 'server', '.env') });
 
 const app = express();
+app.disable('x-powered-by');
+if (process.env.RENDER === 'true') app.set('trust proxy', 1);
 const PORT = process.env.PORT || 5000;
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
 const MONGODB_URI = process.env.MONGODB_URI;
 
 const allowedOrigins = Array.from(new Set([
   'https://codesaga-app-1.onrender.com',
+  'https://codesaga-app-3.onrender.com',
   'https://appassets.androidplatform.net',
   'http://localhost:5173',
   process.env.FRONTEND_URL
@@ -37,7 +39,7 @@ const corsOptions = {
       return callback(null, true);
     }
     console.warn(`[CORS Blocked] Origin not allowed: ${origin}`);
-    return callback(new Error(`CORS policy does not allow access from origin ${origin}`));
+    return callback(null, false);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -45,7 +47,6 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
-app.options(/(.*)/, cors(corsOptions));
 
 // HTTP Defensive Security Headers (Defends against clickjacking, MIME-sniffing, and insecure framing)
 app.use((req, res, next) => {
@@ -65,13 +66,16 @@ app.use(express.json());
 
 // API Routes
 app.use('/api/users', userRoutes);
+app.use('/api/tutor', tutorRoutes);
 
 // Health Check Endpoint
 app.get('/api/health', (req, res) => {
   res.json({
-    status: 'ok',
+    status: mongoose.connection.readyState === 1 ? 'ok' : 'degraded',
     message: 'CodeSaga Backend Server is running',
-    mongodbConnected: mongoose.connection.readyState === 1
+    mongodbConnected: mongoose.connection.readyState === 1,
+    emailVerificationConfigured: Boolean(process.env.RESEND_API_KEY && process.env.OTP_FROM_EMAIL),
+    release: process.env.RENDER_GIT_COMMIT || undefined
   });
 });
 
@@ -93,6 +97,10 @@ app.use((req, res) => {
 
 // Global Error Handler (Sanitizes internal error messages in production)
 app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err.type === 'entity.parse.failed' || err.type === 'entity.too.large') {
+    return res.status(err.status).json({ success: false, message: 'Invalid request body.' });
+  }
   console.error('[Server Error]:', err.stack || err.message);
   const isProduction = process.env.NODE_ENV === 'production';
   const safeMessage = isProduction 

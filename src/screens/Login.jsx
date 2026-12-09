@@ -6,11 +6,9 @@ import audioManager from '../services/audioManager';
 import useStore from '../store/useStore';
 import { sendEmailOTP, verifyEmailOTP } from '../services/otpService';
 import { 
-  getUserFromApi, 
   registerUserInApi, 
   loginWithPasswordApi,
-  setPasswordApi,
-  recordUserLoginInApi 
+  setPasswordApi
 } from '../services/apiService';
 import { 
   normalizeEmail,
@@ -54,6 +52,7 @@ const Login = () => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [otpCode, setOtpCode] = useState('');
+  const [verification, setVerification] = useState(null);
   const [username, setUsername] = useState('');
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [pendingExistingUser, setPendingExistingUser] = useState(null);
@@ -107,17 +106,15 @@ const Login = () => {
     const res = await loginWithPasswordApi(cleanEmail, password);
     setLoading(false);
 
-    if (res.success && res.user) {
+    if (res.success && res.user && res.token) {
       audioManager.playSuccess();
       registerAccount(cleanEmail);
-      recordUserLoginInApi(cleanEmail);
 
       const loadedUser = res.user;
       const sessionObj = {
         userId: loadedUser.userId || loadedUser.id || 'USR_EXISTS',
         email: cleanEmail,
-        username: loadedUser.username || cleanEmail.split('@')[0],
-        token: res.token || null
+        username: loadedUser.username || cleanEmail.split('@')[0]
       };
       localStorage.setItem("codesaga_session", JSON.stringify(sessionObj));
 
@@ -161,21 +158,9 @@ const Login = () => {
     setStatusMessage({ type: 'info', text: 'Checking account... ⏳' });
     audioManager.playClick();
 
-    // Check database to see if user exists and has a password
-    const dbRes = await getUserFromApi(cleanEmail);
-
-    if (dbRes.success && dbRes.exists && dbRes.hasPassword) {
-      setLoading(false);
-      audioManager.playSuccess();
-      setPendingExistingUser(dbRes.user);
-      setAuthMethod('password');
-      setStep('login');
-      setStatusMessage({ type: 'info', text: `Welcome back! Enter your password for ${cleanEmail}.` });
-      return;
-    }
-
-    // New user or existing user without password -> Send OTP
-    setStatusMessage({ type: 'info', text: 'Sending OTP... 📩 Dispatching EmailJS OTP' });
+    setVerification(null);
+    setOtpCode('');
+    setStatusMessage({ type: 'info', text: 'Sending verification code…' });
     audioManager.playNotification();
 
     const res = await sendEmailOTP(cleanEmail);
@@ -210,61 +195,18 @@ const Login = () => {
 
     const res = await verifyEmailOTP(cleanEmail, otpCode);
 
-    if (res.success) {
-      audioManager.playSuccess();
-      setStatusMessage({ type: 'info', text: 'Checking database... ⏳' });
-
-      // Check if user exists in MongoDB Atlas via GET /api/users/:email
-      const dbRes = await getUserFromApi(cleanEmail);
-      setLoading(false);
-
-      if (dbRes.success && dbRes.exists && dbRes.user) {
-        registerAccount(cleanEmail);
-        setPendingExistingUser(dbRes.user);
-
-        if (isForgotPassword || !dbRes.hasPassword) {
-          // EXISTING USER WITHOUT PASSWORD OR FORGOT PASSWORD: Move to Step 'create_password'
-          setStep('create_password');
-          setStatusMessage({
-            type: 'info',
-            text: isForgotPassword ? 'Create a new password for your CodeSaga account.' : 'Create your CodeSaga password.'
-          });
-        } else {
-          // EXISTING USER WITH PASSWORD: log in immediately
-          recordUserLoginInApi(cleanEmail);
-          const loadedUser = dbRes.user;
-          const sessionObj = {
-            userId: loadedUser.userId || loadedUser.id || 'USR_EXISTS',
-            email: cleanEmail,
-            username: loadedUser.username || cleanEmail.split('@')[0]
-          };
-          localStorage.setItem("codesaga_session", JSON.stringify(sessionObj));
-
-          login(
-            { email: cleanEmail, name: sessionObj.username, id: sessionObj.userId, authProvider: 'emailjs_otp' },
-            loadedUser
-          );
-          
-          navigate('/worlds');
-        }
-      } else if (dbRes.success && !dbRes.exists) {
-        // NEW USER: Move to Step 3 (Username creation)
-        registerAccount(cleanEmail);
-        setUsername(cleanEmail.split('@')[0]);
-        setStep('username');
-        setStatusMessage(null);
-      } else {
-        audioManager.playError();
-        setStatusMessage({ 
-          type: 'error', 
-          text: dbRes.error || "Unable to connect to CodeSaga's database. Please try again." 
-        });
-      }
-    } else {
-      setLoading(false);
+    setLoading(false);
+    if (!res.success) {
       audioManager.playError();
       setStatusMessage({ type: 'error', text: res.message });
+      return;
     }
+    audioManager.playSuccess();
+    setVerification({ email: cleanEmail, proof: res.proof });
+    setPendingExistingUser(res.exists);
+    setUsername(cleanEmail.split('@')[0]);
+    setStep(res.exists ? 'create_password' : 'username');
+    setStatusMessage(null);
   };
 
   // Step 3: Username Setup for New Users
@@ -301,62 +243,28 @@ const Login = () => {
     setStatusMessage({ type: 'info', text: 'Saving password securely to MongoDB Atlas... ⏳' });
     audioManager.playClick();
 
-    if (pendingExistingUser) {
-      // Existing user configuring / resetting password
-      const setRes = await setPasswordApi(cleanEmail, password);
+    if (verification?.email !== cleanEmail) {
       setLoading(false);
-
-      if (setRes.success) {
-        audioManager.playSuccess();
-        recordUserLoginInApi(cleanEmail);
-
-        const loadedUser = setRes.user || pendingExistingUser;
-        const sessionObj = {
-          userId: loadedUser.userId || loadedUser.id || 'USR_EXISTS',
-          email: cleanEmail,
-          username: loadedUser.username || cleanEmail.split('@')[0]
-        };
-        localStorage.setItem("codesaga_session", JSON.stringify(sessionObj));
-
-        login(
-          { email: cleanEmail, name: sessionObj.username, id: sessionObj.userId, authProvider: 'password_set' },
-          loadedUser
-        );
-
-        navigate('/worlds');
-      } else {
-        audioManager.playError();
-        setStatusMessage({ type: 'error', text: setRes.message || 'Failed to save password.' });
-      }
-    } else {
-      // New user registering account with username + password
-      const cleanUsername = username.trim() || cleanEmail.split('@')[0];
-      const regRes = await registerUserInApi(cleanEmail, cleanUsername, 'user', password);
-      setLoading(false);
-
-      if (regRes.success) {
-        audioManager.playSuccess();
-        const newUser = regRes.user || {};
-        const userId = newUser.userId || newUser.id || ('USR_' + Date.now().toString(36).toUpperCase());
-        const sessionObj = {
-          userId,
-          email: cleanEmail,
-          username: cleanUsername
-        };
-
-        localStorage.setItem("codesaga_session", JSON.stringify(sessionObj));
-
-        login(
-          { email: cleanEmail, name: cleanUsername, id: userId, authProvider: 'new_registration' },
-          newUser
-        );
-
-        navigate('/worlds');
-      } else {
-        audioManager.playError();
-        setStatusMessage({ type: 'error', text: regRes.message || 'Unable to create account. Please try again.' });
-      }
+      setStep('email');
+      setStatusMessage({ type: 'error', text: 'Request a new verification code for this email.' });
+      return;
     }
+
+    const result = pendingExistingUser
+      ? await setPasswordApi(cleanEmail, password, verification.proof)
+      : await registerUserInApi(cleanEmail, username, password, verification.proof);
+    setLoading(false);
+    if (!result.success || !result.token || !result.user) {
+      audioManager.playError();
+      setStatusMessage({ type: 'error', text: result.message || 'Unable to save your password.' });
+      return;
+    }
+
+    audioManager.playSuccess();
+    const { userId, username: name } = result.user;
+    localStorage.setItem('codesaga_session', JSON.stringify({ email: cleanEmail, userId, username: name }));
+    login({ email: cleanEmail, name, id: userId, authProvider: 'password' }, result.user);
+    navigate('/worlds');
   };
 
   const handleGuestPlay = () => {

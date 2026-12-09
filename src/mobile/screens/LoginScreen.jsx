@@ -12,7 +12,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  getUserFromApi,
+  sendEmailCode,
+  verifyEmailCode,
   loginWithPasswordApi,
   registerUserInApi,
   setPasswordApi,
@@ -24,6 +25,8 @@ import { CHARACTERS } from '../../data/characterSprites';
 export default function LoginScreen({ onLoginSuccess, onGuestLogin }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [emailCode, setEmailCode] = useState('');
+  const [proof, setProof] = useState(null);
   const [username, setUsername] = useState('');
   const [selectedChar, setSelectedChar] = useState('m1');
   
@@ -45,32 +48,29 @@ export default function LoginScreen({ onLoginSuccess, onGuestLogin }) {
       return;
     }
 
+    setMode('password_login');
+  };
+
+  const handleEmailCode = async () => {
     setLoading(true);
-    try {
-      const res = await getUserFromApi(cleanEmail);
-      setLoading(false);
+    setErrorMessage('');
+    const result = await sendEmailCode(normalizeEmail(email));
+    setLoading(false);
+    if (!result.success) return setErrorMessage(result.message);
+    setEmailCode('');
+    setStatusInfo(result.message);
+    setMode('verify_email');
+  };
 
-      if (!res.success && res.offline) {
-        setErrorMessage(res.message || 'SERVER CONNECTION FAILURE');
-        return;
-      }
-
-      if (res.exists) {
-        if (res.hasPassword) {
-          setMode('password_login');
-          setStatusInfo(`WELCOME BACK! ENTER PASSWORD FOR ${cleanEmail.toUpperCase()}`);
-        } else {
-          setMode('set_password');
-          setStatusInfo(`ACCOUNT FOUND. CONFIGURE DETECTIVE PASSWORD FOR ${cleanEmail.toUpperCase()}`);
-        }
-      } else {
-        setMode('register');
-        setStatusInfo(`NEW SLEUTH PROFILE DETECTED FOR ${cleanEmail.toUpperCase()}`);
-      }
-    } catch (err) {
-      setLoading(false);
-      setErrorMessage('NETWORK REQUEST FAILED');
-    }
+  const handleVerifyEmail = async () => {
+    setLoading(true);
+    setErrorMessage('');
+    const result = await verifyEmailCode(normalizeEmail(email), emailCode);
+    setLoading(false);
+    if (!result.success) return setErrorMessage(result.message);
+    setProof(result.proof);
+    setStatusInfo('');
+    setMode(result.exists ? 'set_password' : 'register');
   };
 
   const handlePasswordLogin = async () => {
@@ -113,7 +113,7 @@ export default function LoginScreen({ onLoginSuccess, onGuestLogin }) {
 
     setLoading(true);
     try {
-      const setRes = await setPasswordApi(cleanEmail, password);
+      const setRes = await setPasswordApi(cleanEmail, password, proof);
       if (!setRes.success) {
         setLoading(false);
         setErrorMessage(setRes.message || 'FAILED TO SAVE PASSWORD');
@@ -142,7 +142,7 @@ export default function LoginScreen({ onLoginSuccess, onGuestLogin }) {
 
     setLoading(true);
     try {
-      const regRes = await registerUserInApi(cleanEmail, cleanUsername, password);
+      const regRes = await registerUserInApi(cleanEmail, cleanUsername, password, proof);
       if (!regRes.success) {
         setLoading(false);
         setErrorMessage(regRes.message || 'REGISTRATION FAILED');
@@ -190,6 +190,7 @@ export default function LoginScreen({ onLoginSuccess, onGuestLogin }) {
                 {mode === 'check_email' && 'AUTHENTICATE'}
                 {mode === 'password_login' && 'ENTER PASSWORD'}
                 {mode === 'set_password' && 'CREATE PASSWORD'}
+                {mode === 'verify_email' && 'VERIFY EMAIL'}
                 {mode === 'register' && 'NEW SLEUTH PROFILE'}
               </Text>
 
@@ -250,8 +251,13 @@ export default function LoginScreen({ onLoginSuccess, onGuestLogin }) {
                 </>
               )}
 
+              {mode === 'verify_email' && (
+                <TextInput style={styles.input} value={emailCode} onChangeText={setEmailCode}
+                  keyboardType="number-pad" maxLength={6} placeholder="Six-digit code" />
+              )}
+
               {/* Password Input */}
-              {mode !== 'check_email' && (
+              {['password_login', 'set_password', 'register'].includes(mode) && (
                 <>
                   <Text style={styles.label}>
                     {mode === 'password_login' ? 'PASSWORD' : 'NEW PASSWORD (MIN 8 CHARS)'}
@@ -273,6 +279,7 @@ export default function LoginScreen({ onLoginSuccess, onGuestLogin }) {
                 onPress={() => {
                   if (mode === 'check_email') handleEmailSubmit();
                   else if (mode === 'password_login') handlePasswordLogin();
+                  else if (mode === 'verify_email') handleVerifyEmail();
                   else if (mode === 'set_password') handleSetPassword();
                   else if (mode === 'register') handleRegister();
                 }}
@@ -285,10 +292,19 @@ export default function LoginScreen({ onLoginSuccess, onGuestLogin }) {
                     {mode === 'check_email' && 'CONTINUE →'}
                     {mode === 'password_login' && 'ENTER SAGA'}
                     {mode === 'set_password' && 'SAVE & CONTINUE'}
+                    {mode === 'verify_email' && 'VERIFY CODE'}
                     {mode === 'register' && 'START INVESTIGATION'}
                   </Text>
                 )}
               </TouchableOpacity>
+
+              {['password_login', 'verify_email'].includes(mode) && (
+                <TouchableOpacity style={styles.linkButton} onPress={handleEmailCode} disabled={loading}>
+                  <Text style={styles.linkButtonText}>
+                    {mode === 'verify_email' ? 'RESEND CODE' : 'REGISTER OR RESET PASSWORD'}
+                  </Text>
+                </TouchableOpacity>
+              )}
 
               {/* Reset Link */}
               {mode !== 'check_email' && (

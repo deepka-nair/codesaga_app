@@ -1,5 +1,13 @@
 # React + Vite
 
+## CodeSaga deployment
+
+The [web app](https://codesaga-app-1.onrender.com) uses the [Express API](https://codesaga-app-3.onrender.com/api/health) and MongoDB. For local development, set the variables documented in `.env.example` and run `npm run server` and `npm run dev` in separate terminals. Use Node.js 24 for the web build and API.
+
+On Render, set `VITE_API_BASE_URL` on the frontend service. Set `MONGODB_URI`, `SESSION_SECRET`, `RESEND_API_KEY`, and `OTP_FROM_EMAIL` on the backend service. Use a sender on a Resend-verified domain. Existing password sign-in works independently of email configuration. Account creation and password reset require working email delivery. The backend health endpoint reports the running commit, database connection, and whether email verification settings are present.
+
+Run `npm run build` and `node --test tests/auth-progress.test.mjs tests/guest-preview.test.mjs` before deploying. The authentication regression runs the Express routes and frontend store against isolated test doubles for MongoDB and email.
+
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
 Currently, two official plugins are available:

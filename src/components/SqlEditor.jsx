@@ -85,7 +85,7 @@ const SqlEditor = ({
         </div>
 
         {/* Table Tabs */}
-        <div style={{ display: 'flex', gap: '0.4rem', overflowX: 'auto', paddingBottom: '4px' }}>
+        <div className="sql-editor__tables" style={{ display: 'flex', gap: '0.4rem', overflowX: 'auto', paddingBottom: '4px' }}>
           {tables.map(tbl => (
             <button
               key={tbl}
@@ -149,7 +149,7 @@ const SqlEditor = ({
         {/* Controls Toolbar */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
           <div className="editor-toolbar__actions">
-            <GameButton onClick={handleRunQuery} variant="gold">
+            <GameButton onClick={handleRunQuery} variant="gold" data-show-chapter-feedback>
               ▶ RUN QUERY
             </GameButton>
             <GameButton onClick={handleClear} variant="secondary">
@@ -181,7 +181,7 @@ const SqlEditor = ({
 
       {/* Results or Error Output Display */}
       {result && (
-        <div style={{ backgroundColor: '#111827', border: '2px solid var(--panel-border)', borderRadius: '8px', padding: '1rem' }}>
+        <div data-chapter-feedback style={{ backgroundColor: '#111827', border: '2px solid var(--panel-border)', borderRadius: '8px', padding: '1rem' }}>
           {result.success ? (
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
@@ -195,7 +195,7 @@ const SqlEditor = ({
                   Query returned 0 records.
                 </div>
               ) : (
-                <div style={{ overflowX: 'auto', maxHeight: '250px' }}>
+                <div className="sql-editor__results" style={{ overflowX: 'auto', maxHeight: '250px' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
                     <thead>
                       <tr style={{ backgroundColor: '#1e293b', color: 'var(--accent-gold)' }}>

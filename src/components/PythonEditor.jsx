@@ -104,7 +104,7 @@ const PythonEditor = ({
         {/* Toolbar Controls */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
           <div className="editor-toolbar__actions">
-            <GameButton onClick={handleRunScript} variant="gold">
+            <GameButton onClick={handleRunScript} variant="gold" data-show-chapter-feedback>
               ▶ RUN PYTHON SCRIPT
             </GameButton>
             <GameButton onClick={handleClear} variant="secondary">
@@ -136,7 +136,7 @@ const PythonEditor = ({
 
       {/* Output Console Window */}
       {result && (
-        <div style={{ backgroundColor: '#090d16', border: `2px solid ${result.success ? '#22c55e' : '#ef4444'}`, borderRadius: '8px', padding: '1rem' }}>
+        <div data-chapter-feedback style={{ backgroundColor: '#090d16', border: `2px solid ${result.success ? '#22c55e' : '#ef4444'}`, borderRadius: '8px', padding: '1rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
             <span style={{ color: result.success ? '#22c55e' : '#ef4444', fontFamily: 'var(--font-pixel)', fontSize: '0.7rem' }}>
               {result.success ? '✓ SCRIPT EXECUTED SUCCESSFULLY' : '❌ EXECUTION ERROR'}

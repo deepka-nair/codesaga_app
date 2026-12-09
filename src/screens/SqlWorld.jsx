@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import CharacterTalk from '../components/CharacterTalk';
 import GameHUD from '../components/GameHUD';
 import PixelPanel from '../components/PixelPanel';
+import ChapterPages from '../components/ChapterPages';
 import GameButton from '../components/GameButton';
 import SqlEditor from '../components/SqlEditor';
 import AITutor from '../components/AITutor';
@@ -282,7 +283,7 @@ const SqlWorld = () => {
 
         {/* Guest Preview Mode Banner */}
         {isGuest && (
-          <div style={{
+          <div className="mission-layout__guest" style={{
             backgroundColor: 'rgba(234, 179, 8, 0.15)',
             border: '2px solid #eab308',
             color: '#fef08a',
@@ -409,7 +410,8 @@ const SqlWorld = () => {
 
           {/* Mission Card Header */}
           <PixelPanel style={{ borderTop: `4px solid ${activeChapter.color}` }}>
-            <div className="mission-layout__body">
+            <ChapterPages missionId={currentMission.id}>
+              <section className="chapter-pages__briefing">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div>
                 <span style={{ fontSize: '0.7rem', fontFamily: 'var(--font-pixel)', color: 'var(--accent-gold)' }}>
@@ -453,8 +455,10 @@ const SqlWorld = () => {
                   </div>
                 </div>
               )}
-
-              {/* Interactive Mission Solver */}
+              </div>
+              </section>
+              <section className="chapter-pages__solve">
+                {/* Interactive Mission Solver */}
               {['multiple_choice', 'code_matching', 'predict_output'].includes(currentMission.type) ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.75rem' }}>
@@ -492,6 +496,7 @@ const SqlWorld = () => {
 
                   <GameButton
                     onClick={handleOptionSubmit}
+                    data-show-chapter-feedback
                     disabled={selectedOption === null || isMissionSolved}
                     variant="gold"
                     style={{ width: '100%', padding: '0.9rem', fontSize: '0.9rem' }}
@@ -501,7 +506,7 @@ const SqlWorld = () => {
 
 
                   {mcFeedback && (
-                    <div
+                    <div data-chapter-feedback
                       style={{
                         padding: '0.85rem',
                         borderRadius: '6px',
@@ -545,8 +550,8 @@ const SqlWorld = () => {
                 </div>
               )}
               {!isGuest && <AITutor subject="SQL" mission={currentMission} learnerCode={learnerCode} />}
-            </div>
-            </div>
+              </section>
+            </ChapterPages>
 
             {/* Navigation Controls */}
             <div className="mission-layout__actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', paddingTop: '1rem', borderTop: '2px solid var(--panel-border)' }}>

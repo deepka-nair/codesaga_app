@@ -192,7 +192,7 @@ const FrontendEditor = ({
         {/* Toolbar Controls */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
           <div className="editor-toolbar__actions">
-            <GameButton onClick={handleRunScript} variant="gold">
+            <GameButton onClick={handleRunScript} variant="gold" data-show-chapter-feedback>
               ▶ RENDER WEBPAGE PREVIEW
             </GameButton>
             <GameButton onClick={handleClear} variant="secondary">
@@ -224,7 +224,7 @@ const FrontendEditor = ({
 
       {/* Live Webpage Iframe Preview */}
       {result && (
-        <div style={{ backgroundColor: '#090d16', border: `2px solid ${result.success ? '#0ea5e9' : '#ef4444'}`, borderRadius: '8px', padding: '1rem' }}>
+        <div data-chapter-feedback style={{ backgroundColor: '#090d16', border: `2px solid ${result.success ? '#0ea5e9' : '#ef4444'}`, borderRadius: '8px', padding: '1rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
             <span style={{ color: result.success ? '#0ea5e9' : '#ef4444', fontFamily: 'var(--font-pixel)', fontSize: '0.7rem' }}>
               {result.success ? '✓ WEBPAGE LIVE PREVIEW RENDERED' : '❌ FRONTEND VALIDATION ERROR'}

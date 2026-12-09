@@ -4,7 +4,7 @@ import PixelPanel from '../components/PixelPanel';
 import GameButton from '../components/GameButton';
 import GameHUD from '../components/GameHUD';
 import CharacterPortrait from '../components/CharacterPortrait';
-import MobileProfile from '../components/MobileProfile';
+import ProfilePages from '../components/ProfilePages';
 import PortraitPicker from '../components/PortraitPicker';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { getCharacterById } from '../data/characterSprites';
@@ -236,10 +236,6 @@ const Profile = () => {
     { id: 'codesaga_certified', title: 'CODE SAGA CERTIFIED', icon: '🎓', desc: 'Earn your first official CodeSaga certificate.', unlockCondition: 'Certificate Issued' },
   ];
 
-  if (document.documentElement.dataset.layout === 'app') {
-    return <MobileProfile earnedCertCount={earnedCertCount} />;
-  }
-
   return (
     <ErrorBoundary>
       {pickingPortrait && (
@@ -253,7 +249,8 @@ const Profile = () => {
           </div>
         </div>
       )}
-      <div 
+      <ProfilePages>
+      <div className="character-sheet"
         style={{ 
           minHeight: '100vh',
           backgroundColor: '#0E2526',
@@ -937,6 +934,7 @@ const Profile = () => {
 
         </div>
       </div>
+      </ProfilePages>
     </ErrorBoundary>
   );
 };

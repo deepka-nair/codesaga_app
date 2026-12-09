@@ -1,15 +1,23 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 
 export default function ChapterCaseFile({ missionId, children }) {
+  if (document.documentElement.dataset.layout !== 'app') {
+    return <div className="mission-layout__body chapter-case-file">{children}</div>;
+  }
+  return <MobileCaseFile key={missionId}>{children}</MobileCaseFile>;
+}
+
+function MobileCaseFile({ children }) {
   const viewport = useRef(null);
-  const isApp = document.documentElement.dataset.layout === 'app';
+  const [solving, setSolving] = useState(false);
+  const panelId = useId();
 
   useLayoutEffect(() => {
-    if (isApp) viewport.current.scrollTop = 0;
-  }, [isApp, missionId]);
+    viewport.current.scrollTop = 0;
+  }, [solving]);
 
   function revealFeedback(event) {
-    if (!isApp || !event.target.closest('[data-show-chapter-feedback]')) return;
+    if (!event.target.closest('[data-show-chapter-feedback]')) return;
     requestAnimationFrame(() => {
       const panel = viewport.current;
       const feedback = panel?.querySelector('[data-chapter-feedback]');
@@ -22,11 +30,21 @@ export default function ChapterCaseFile({ missionId, children }) {
     });
   }
 
+  const [briefing, solver] = children;
   return (
-    <div ref={viewport} className="mission-layout__body chapter-case-file"
-      onClick={revealFeedback} tabIndex={isApp ? 0 : undefined}
-      role={isApp ? 'region' : undefined} aria-label={isApp ? 'Mission case file' : undefined}>
-      {children}
+    <div className="mission-layout__body chapter-flow">
+      <div id={panelId} ref={viewport} className="chapter-case-file"
+        onClick={revealFeedback} tabIndex={0} role="region"
+        aria-label={solving ? 'Solve the case' : 'Mission briefing'}>
+        {!solving && <div>{briefing}</div>}
+        <div hidden={!solving}>{solver}</div>
+      </div>
+      <div className="chapter-flow__controls">
+        <span>{solving ? '2 of 2 · Solve' : '1 of 2 · Briefing'}</span>
+        <button type="button" aria-controls={panelId} onClick={() => setSolving(!solving)}>
+          {solving ? '‹ Back to briefing' : 'Solve case ›'}
+        </button>
+      </div>
     </div>
   );
 }

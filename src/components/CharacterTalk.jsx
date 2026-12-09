@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { getCharacterById } from '../data/characterSprites';
 import audioManager from '../services/audioManager';
 
@@ -11,6 +11,16 @@ const CharacterTalk = ({
   const character = getCharacterById(characterId);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [eyeState, setEyeState] = useState('open'); // 'open', 'closed'
+  const activeUtterance = useRef(null);
+  const fallbackTimer = useRef(null);
+
+  useEffect(() => () => {
+    clearTimeout(fallbackTimer.current);
+    if (activeUtterance.current) {
+      activeUtterance.current = null;
+      window.speechSynthesis.cancel();
+    }
+  }, []);
 
   // Natural Blinking Animation Interval
   useEffect(() => {
@@ -42,11 +52,15 @@ const CharacterTalk = ({
         utterance.lang = 'en-US';
 
         utterance.onend = () => {
+          if (activeUtterance.current !== utterance) return;
+          activeUtterance.current = null;
           setIsSpeaking(false);
           if (onSpeakEnd) onSpeakEnd();
         };
 
         utterance.onerror = () => {
+          if (activeUtterance.current !== utterance) return;
+          activeUtterance.current = null;
           setIsSpeaking(false);
           // Fallback to retro audio chirp
           if (character.voiceType === 'male') {
@@ -56,8 +70,10 @@ const CharacterTalk = ({
           }
         };
 
+        activeUtterance.current = utterance;
         window.speechSynthesis.speak(utterance);
       } catch (e) {
+        activeUtterance.current = null;
         setIsSpeaking(false);
       }
     } else {
@@ -67,7 +83,7 @@ const CharacterTalk = ({
       } else {
         audioManager.playFemaleVoice();
       }
-      setTimeout(() => {
+      fallbackTimer.current = setTimeout(() => {
         setIsSpeaking(false);
         if (onSpeakEnd) onSpeakEnd();
       }, 1500);
@@ -78,6 +94,8 @@ const CharacterTalk = ({
 
   return (
     <div className="character-talk"
+      data-full-body={character.id === 'f1' || character.id === 'm1'}
+      data-speaking={isSpeaking}
       onClick={handleTalkTrigger}
       role="button"
       tabIndex={0}
@@ -104,6 +122,10 @@ const CharacterTalk = ({
         ...style
       }}
     >
+      {(character.id === 'f1' || character.id === 'm1') && (
+        <span className="character-talk__body" aria-hidden="true"
+          style={{ '--guide-body-column': character.id === 'f1' ? '0%' : '100%' }} />
+      )}
       {/* Animated Character Avatar */}
       <div className="character-talk__portrait"
         style={{
@@ -144,11 +166,9 @@ const CharacterTalk = ({
           <span style={{ fontSize: '0.65rem', color: 'var(--accent-gold)', fontFamily: 'var(--font-pixel)' }}>
             ({character.title})
           </span>
-          {isSpeaking && (
-            <span style={{ fontSize: '0.6rem', color: 'var(--accent-teal)', fontFamily: 'var(--font-pixel)' }}>
-              🗣️ SPEAKING ENGLISH...
-            </span>
-          )}
+          <span style={{ fontSize: '0.6rem', color: 'var(--accent-teal)', fontFamily: 'var(--font-pixel)' }}>
+            {isSpeaking ? 'Speaking…' : 'Tap to listen'}
+          </span>
         </div>
         <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.4 }}>
           "{dialogText}"

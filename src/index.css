@@ -342,6 +342,7 @@ button {
 
 .character-talk__face[data-blinking="true"] { background-position-x: 50%; }
 .character-talk__face[data-speaking="true"] { animation: guide-dialogue .72s steps(1, end) infinite; }
+.character-talk__body { display: none; }
 @keyframes guide-dialogue {
   0%, 55%, 100% { background-position-x: 0%; }
   18%, 69% { background-position-x: 100%; }
@@ -586,6 +587,29 @@ button {
 }
 
 [data-layout="app"] .mission-layout__body { min-height: 0; flex: 1; }
+[data-layout="app"] .chapter-flow {
+  display: flex;
+  flex-direction: column;
+}
+[data-layout="app"] .chapter-flow > .chapter-case-file { flex: 1; min-height: 0; }
+[data-layout="app"] .chapter-flow__controls {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 4px 2px;
+  color: #b4c7d6;
+  font: 650 .75rem/1.2 var(--font-body);
+}
+[data-layout="app"] .chapter-flow__controls button {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: #66e4d0;
+  color: #0a0e17;
+  font: 750 .85rem/1.2 var(--font-body);
+}
 [data-layout="app"] .chapter-case-file {
   overflow-y: auto;
   overflow-x: hidden;
@@ -612,6 +636,38 @@ button {
   border-width: 1px !important;
   margin-bottom: 8px;
   box-shadow: none !important;
+}
+[data-layout="app"] .chapter-case-file__briefing .character-talk[data-full-body="true"] {
+  grid-template-columns: 78px minmax(0, 1fr);
+  align-items: center !important;
+}
+[data-layout="app"] .chapter-case-file__briefing .character-talk[data-full-body="true"] .character-talk__portrait {
+  display: none;
+}
+[data-layout="app"] .chapter-case-file__briefing .character-talk__body {
+  display: block;
+  width: 78px;
+  height: 104px;
+  background: url('/assets/characters/cartoon-guide-bodies.webp') var(--guide-body-column) center / 200% 100% no-repeat;
+  transform-origin: center 92%;
+  animation: guide-arrival .65s ease-out both;
+}
+[data-layout="app"] .chapter-case-file__briefing .character-talk[data-speaking="true"] .character-talk__body {
+  animation: guide-gesture .8s ease-in-out infinite;
+}
+@keyframes guide-arrival {
+  from { opacity: .45; transform: translateY(7px) rotate(-4deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes guide-gesture {
+  0%, 100% { transform: none; }
+  30% { transform: translateY(-2px) rotate(3deg); }
+  63% { transform: rotate(-2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-layout="app"] .chapter-case-file__briefing .character-talk .character-talk__body {
+    animation: none;
+  }
 }
 [data-layout="app"] .character-talk__portrait { width: 37px !important; height: 37px !important; }
 [data-layout="app"] .character-talk__name { flex-wrap: wrap; gap: 2px 5px !important; }

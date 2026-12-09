@@ -409,6 +409,7 @@ const SqlWorld = () => {
 
           {/* Mission Card Header */}
           <PixelPanel style={{ borderTop: `4px solid ${activeChapter.color}` }}>
+            <div className="mission-layout__body">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div>
                 <span style={{ fontSize: '0.7rem', fontFamily: 'var(--font-pixel)', color: 'var(--accent-gold)' }}>
@@ -545,9 +546,10 @@ const SqlWorld = () => {
               )}
               {!isGuest && <AITutor subject="SQL" mission={currentMission} learnerCode={learnerCode} />}
             </div>
+            </div>
 
             {/* Navigation Controls */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', paddingTop: '1rem', borderTop: '2px solid var(--panel-border)' }}>
+            <div className="mission-layout__actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', paddingTop: '1rem', borderTop: '2px solid var(--panel-border)' }}>
               <GameButton
                 onClick={handlePrevMission}
                 disabled={activeMissionIndex === 0}

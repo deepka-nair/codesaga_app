@@ -335,6 +335,7 @@ const CppWorld = () => {
           {/* Main Gameplay Layout */}
           <div className="mission-layout__content">
             <PixelPanel style={{ backgroundColor: '#173536', borderColor: '#234a4b', borderTop: `4px solid ${activeChapter.color}` }}>
+              <div className="mission-layout__body">
               {/* Mission Card Header */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <div>
@@ -466,10 +467,10 @@ const CppWorld = () => {
                   )}
                 </div>
               )}
-
+              </div>
 
               {/* Navigation Controls */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', paddingTop: '1rem', borderTop: '2px solid #234a4b' }}>
+              <div className="mission-layout__actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', paddingTop: '1rem', borderTop: '2px solid #234a4b' }}>
                 <GameButton 
                   onClick={handlePrevMission} 
                   disabled={activeMissionIndex === 0} 

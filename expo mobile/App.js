@@ -57,6 +57,7 @@ function CodeSaga() {
           key={attempt}
           ref={browser}
           source={source}
+          applicationNameForUserAgent="CodeSagaExpo"
           style={styles.screen}
           originWhitelist={['*']}
           onShouldStartLoadWithRequest={allowNavigation}
@@ -67,7 +68,7 @@ function CodeSaga() {
           thirdPartyCookiesEnabled={false}
           mixedContentMode="never"
           allowsBackForwardNavigationGestures
-          pullToRefreshEnabled
+          bounces={false}
           contentInsetAdjustmentBehavior="never"
           startInLoadingState
           renderLoading={() => (

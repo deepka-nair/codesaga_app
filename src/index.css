@@ -310,3 +310,114 @@ button {
   .mission-layout__header .hud-container { width: 100%; }
   .hud-container { padding: .5rem; gap: .55rem !important; }
 }
+
+/* The Expo WebView uses a fixed screen, with long content contained in panels. */
+[data-layout="app"] #root,
+[data-layout="app"] .app-container {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+[data-layout="app"] .app-container {
+  display: flex;
+  flex-direction: column;
+}
+
+[data-layout="app"] .app-container > :last-child {
+  flex: 1;
+  min-height: 0 !important;
+  overflow: auto;
+}
+
+[data-layout="app"] .world-dashboard {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  overflow: hidden !important;
+}
+
+[data-layout="app"] .world-dashboard > section {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+[data-layout="app"] .world-dashboard__header { margin-bottom: 8px; gap: 6px; }
+[data-layout="app"] .world-dashboard__hero { min-height: 0; margin-bottom: 8px; padding: 12px; gap: 4px; }
+[data-layout="app"] .world-dashboard__hero h1 { font-size: clamp(1.5rem, 6vw, 2.5rem); }
+[data-layout="app"] .world-dashboard__hero p { font-size: .78rem; }
+[data-layout="app"] .world-dashboard__grid {
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+[data-layout="app"] .world-card { padding: 8px; gap: 5px; }
+[data-layout="app"] .world-card__heading { gap: 6px; }
+[data-layout="app"] .world-card__icon { flex-basis: 25px; height: 25px; }
+[data-layout="app"] .world-card__icon svg { width: 16px; height: 16px; }
+[data-layout="app"] .world-card h2 { font-size: clamp(.82rem, 3.6vw, 1.1rem); }
+[data-layout="app"] .world-card__language { font-size: .68rem; }
+[data-layout="app"] .world-card__description { display: none; }
+[data-layout="app"] .world-card__footer { gap: 5px; }
+[data-layout="app"] .world-card__progress { font-size: .68rem; gap: 3px; }
+[data-layout="app"] .world-card .world-card__action { min-height: 38px; font-size: .77rem; padding: 5px 7px; }
+
+[data-layout="app"] .login-layout { place-items: stretch center; padding: 8px; }
+[data-layout="app"] .login-layout__shell { align-self: center; }
+[data-layout="app"] .login-layout__brand { min-height: 86px; padding: 12px; gap: 4px; }
+[data-layout="app"] .login-layout__brand img { max-width: 130px; }
+[data-layout="app"] .login-layout__brand p { font-size: .9rem; }
+[data-layout="app"] .login-layout__form { padding: 12px; gap: 8px; }
+
+[data-layout="app"] .app-container > :has(> .mission-layout) {
+  padding: 8px !important;
+  overflow: hidden;
+}
+
+[data-layout="app"] .mission-layout {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+[data-layout="app"] .mission-layout__header { margin: 0; padding: 8px; gap: 7px; }
+[data-layout="app"] .mission-layout__chapters {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 2px;
+}
+
+[data-layout="app"] .mission-layout__chapters button {
+  justify-content: center;
+  min-height: 31px;
+  padding: 3px 1px !important;
+  font: 650 .65rem/1 var(--font-body) !important;
+}
+
+[data-layout="app"] .mission-layout__chapters button span:first-child { display: none; }
+[data-layout="app"] .mission-layout__content { min-height: 0; flex: 1; grid-template-rows: minmax(0, 1fr); }
+[data-layout="app"] .mission-layout__content > .pixel-panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+}
+
+[data-layout="app"] .mission-layout__body { min-height: 0; overflow: auto; flex: 1; padding: 3px; }
+[data-layout="app"] .mission-layout__actions {
+  flex: 0 0 auto;
+  margin-top: 5px !important;
+  padding-top: 5px !important;
+  gap: 6px;
+}
+
+[data-layout="app"] .mission-layout__actions .pixel-button { padding: 5px 8px; font-size: .78rem; }

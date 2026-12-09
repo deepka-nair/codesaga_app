@@ -72,7 +72,7 @@ const CharacterTalk = ({
   const imageSrc = `/assets/characters/${character.id}_${character.name.toLowerCase()}.jpg`;
 
   return (
-    <div 
+    <div className="character-talk"
       onClick={handleTalkTrigger}
       data-cursor="interaction"
       style={{
@@ -92,7 +92,7 @@ const CharacterTalk = ({
       }}
     >
       {/* Animated Character Avatar */}
-      <div 
+      <div className="character-talk__portrait"
         style={{
           width: '76px',
           height: '76px',
@@ -122,8 +122,8 @@ const CharacterTalk = ({
 
 
       {/* Detective Dialog Text */}
-      <div style={{ flex: 1 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+      <div className="character-talk__dialog" style={{ flex: 1 }}>
+        <div className="character-talk__name" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
           <span style={{ fontFamily: 'var(--font-pixel)', fontSize: '0.75rem', color: character.color }}>
             {character.name.toUpperCase()}
           </span>

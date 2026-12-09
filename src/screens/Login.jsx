@@ -17,6 +17,8 @@ import {
   registerAccount 
 } from '../services/accountService';
 
+let openingPlayed = false;
+
 const validatePasswordClient = (pass, confirmPass) => {
   if (!pass || pass.length < 8) {
     return { valid: false, message: 'Password must be at least 8 characters long.' };
@@ -36,6 +38,16 @@ const validatePasswordClient = (pass, confirmPass) => {
 const Login = () => {
   const navigate = useNavigate();
   const { login, loginGuest, user, isGuest } = useStore();
+  const [showOpening, setShowOpening] = useState(() =>
+    !openingPlayed && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+
+  useEffect(() => {
+    if (!showOpening) return;
+    openingPlayed = true;
+    const timeout = window.setTimeout(() => setShowOpening(false), 1050);
+    return () => window.clearTimeout(timeout);
+  }, [showOpening]);
   
   // Account mode: 'returning' or 'new'
   const savedLastEmail = getLastActiveEmail();
@@ -272,6 +284,14 @@ const Login = () => {
     loginGuest();
     navigate('/worlds');
   };
+
+  if (showOpening) {
+    return (
+      <main className="login-opening" aria-label="Opening CodeSaga">
+        <img src="/assets/codesaga-logo-web.png" alt="CodeSaga" />
+      </main>
+    );
+  }
 
   return (
     <main className="login-layout">

@@ -3,7 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import CharacterTalk from '../components/CharacterTalk';
 import GameHUD from '../components/GameHUD';
 import PixelPanel from '../components/PixelPanel';
-import ChapterPages from '../components/ChapterPages';
+import ChapterCaseFile from '../components/ChapterCaseFile';
+import ChapterNavigation from '../components/ChapterNavigation';
 import GameButton from '../components/GameButton';
 import SqlEditor from '../components/SqlEditor';
 import AITutor from '../components/AITutor';
@@ -364,7 +365,7 @@ const SqlWorld = () => {
         )}
 
         {/* Chapter Selection Carousel Bar */}
-        <div className="mission-layout__chapters" aria-label="Chapters">
+        <ChapterNavigation currentChapter={activeChapterId} onSelect={handleSelectChapter}>
           {SQL_CURRICULUM.map((ch) => {
             const userEmail = String(useStore.getState().user?.email || '').trim().toLowerCase();
             const isSpecial = userEmail === 'deepkanair8@gmail.com';
@@ -377,6 +378,8 @@ const SqlWorld = () => {
             return (
               <button
                 key={ch.id}
+                  data-chapter-id={ch.id}
+                  data-chapter-title={ch.title}
                 onClick={() => handleSelectChapter(ch.id)}
                 disabled={!isUnlocked}
                 data-cursor={!isUnlocked ? 'disabled' : 'interaction'}
@@ -403,16 +406,16 @@ const SqlWorld = () => {
               </button>
             );
           })}
-        </div>
+        </ChapterNavigation>
 
         {/* Main Gameplay Layout Grid */}
         <div className="mission-layout__content">
 
           {/* Mission Card Header */}
           <PixelPanel style={{ borderTop: `4px solid ${activeChapter.color}` }}>
-            <ChapterPages missionId={currentMission.id}>
-              <section className="chapter-pages__briefing">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <ChapterCaseFile missionId={currentMission.id}>
+              <section className="chapter-case-file__briefing">
+            <div className="chapter-case-file__heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div>
                 <span style={{ fontSize: '0.7rem', fontFamily: 'var(--font-pixel)', color: 'var(--accent-gold)' }}>
                   CASE FILE #{activeChapterId}0{activeMissionIndex + 1} • {currentMission.type ? currentMission.type.toUpperCase().replace('_', ' ') : 'MISSION'}
@@ -443,7 +446,7 @@ const SqlWorld = () => {
               />
               {/* Educational Concept Card (Loaded Immediately) */}
               {currentMission.conceptExplanation && (
-                <div style={{ backgroundColor: '#0E2526', border: '1px solid #2a5a5c', borderRadius: '8px', padding: '1rem', marginBottom: '1.25rem' }}>
+                <div className="chapter-case-file__concept" style={{ backgroundColor: '#0E2526', border: '1px solid #2a5a5c', borderRadius: '8px', padding: '1rem', marginBottom: '1.25rem' }}>
                   <h4 style={{ color: '#06b6d4', fontSize: '0.8rem', marginBottom: '0.5rem', fontFamily: 'var(--font-pixel)' }}>
                     📖 SQL BRIEFING & EXPLANATION
                   </h4>
@@ -457,7 +460,8 @@ const SqlWorld = () => {
               )}
               </div>
               </section>
-              <section className="chapter-pages__solve">
+              <section className="chapter-case-file__solve">
+                <h4 className="chapter-case-file__solve-title">Solve the case</h4>
                 {/* Interactive Mission Solver */}
               {['multiple_choice', 'code_matching', 'predict_output'].includes(currentMission.type) ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>
@@ -551,7 +555,7 @@ const SqlWorld = () => {
               )}
               {!isGuest && <AITutor subject="SQL" mission={currentMission} learnerCode={learnerCode} />}
               </section>
-            </ChapterPages>
+            </ChapterCaseFile>
 
             {/* Navigation Controls */}
             <div className="mission-layout__actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', paddingTop: '1rem', borderTop: '2px solid var(--panel-border)' }}>

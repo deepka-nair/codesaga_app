@@ -242,14 +242,38 @@ button {
 .login-layout__brand {
   padding: clamp(24px, 4vw, 44px);
   display: grid;
-  align-content: end;
-  justify-items: start;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
   gap: 12px;
   background: linear-gradient(0deg, #08141ff7, #08141f20 85%), url('/login-bg.jpg') center / cover;
 }
 
 .login-layout__brand img { display: block; width: min(100%, 250px); height: auto; }
 .login-layout__brand p { font-size: clamp(1.1rem, 2vw, 1.6rem); color: #b8eadf; }
+
+.login-opening {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, #173749 0%, #0a0e17 67%);
+}
+
+.login-opening img {
+  display: block;
+  width: min(54vw, 275px);
+  animation: codesaga-opening 1.05s ease-out both;
+}
+
+@keyframes codesaga-opening {
+  0% { opacity: 0; transform: translateY(8px) scale(.92); }
+  34%, 76% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-4px) scale(1.03); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-opening img { animation: none; }
+}
 
 .login-layout .login-layout__form {
   padding: clamp(18px, 4vw, 42px);
@@ -399,22 +423,26 @@ button {
   font: .73rem/1.25 var(--font-body) !important;
 }
 [data-layout="app"] .mission-layout__guest button { font: 650 .72rem/1.2 var(--font-body) !important; }
-[data-layout="app"] .mission-layout__chapters {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-  margin: 0;
-  padding: 2px;
+[data-layout="app"] .mission-layout__chapter-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 7px;
+  color: #cbd5e1;
+  font: 650 .75rem/1.2 var(--font-body);
 }
-
-[data-layout="app"] .mission-layout__chapters button {
-  justify-content: center;
-  min-height: 31px;
-  padding: 3px 1px !important;
-  font: 650 .65rem/1 var(--font-body) !important;
+[data-layout="app"] .mission-layout__chapter-picker select {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  color: #d5f3ee;
+  background: #142333;
+  border: 1px solid #35485b;
+  border-radius: 7px;
+  padding: 4px 7px;
+  font: 650 .81rem/1.2 var(--font-body);
+  color-scheme: dark;
 }
-
-[data-layout="app"] .mission-layout__chapters button span:first-child { display: none; }
 [data-layout="app"] .mission-layout__content { min-height: 0; flex: 1; grid-template-rows: minmax(0, 1fr); }
 [data-layout="app"] .mission-layout__content > .pixel-panel {
   min-height: 0;
@@ -424,42 +452,51 @@ button {
 }
 
 [data-layout="app"] .mission-layout__body { min-height: 0; flex: 1; }
-[data-layout="app"] .chapter-pages { display: flex; flex-direction: column; gap: 5px; overflow: hidden; }
-[data-layout="app"] .chapter-pages__viewport {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  padding: 3px;
+[data-layout="app"] .chapter-case-file {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 4px 6px 8px;
   overflow-wrap: anywhere;
 }
 
-[data-layout="app"] .chapter-pages__tabs,
-[data-layout="app"] .chapter-pages__pagination {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
+.chapter-case-file__solve-title { display: none; }
+[data-layout="app"] .chapter-case-file__heading {
+  align-items: flex-start !important;
+  margin-bottom: 8px !important;
 }
-
-[data-layout="app"] .chapter-pages__tabs button,
-[data-layout="app"] .chapter-pages__pagination button {
-  color: #d2deea;
-  background: #142333;
-  border: 1px solid #35485b;
-  border-radius: 7px;
-  padding: 4px 8px;
-  min-height: 34px;
-  font: 650 .8rem/1.1 var(--font-body);
+[data-layout="app"] .chapter-case-file__heading h3 { font-size: 1.06rem !important; }
+[data-layout="app"] .chapter-case-file__heading span { font: 650 .7rem/1.25 var(--font-body) !important; }
+[data-layout="app"] .chapter-case-file__briefing > div { margin-bottom: 8px !important; }
+[data-layout="app"] .chapter-case-file__briefing .character-talk {
+  display: grid !important;
+  grid-template-columns: 37px minmax(0, 1fr);
+  align-items: start !important;
+  gap: 8px !important;
+  padding: 7px !important;
+  border-width: 1px !important;
+  margin-bottom: 8px;
+  box-shadow: none !important;
 }
-
-[data-layout="app"] .chapter-pages__tabs button { flex: 1; }
-[data-layout="app"] .chapter-pages__tabs button[aria-pressed="true"] { color: #0a0e17; background: #66e4d0; border-color: #66e4d0; }
-[data-layout="app"] .chapter-pages__pagination { justify-content: space-between; font-size: .75rem; color: #cbd5e1; }
-[data-layout="app"] .chapter-pages__pagination button:disabled { opacity: .45; }
-[data-layout="app"] .chapter-pages__briefing code { white-space: pre-wrap; }
-[data-layout="app"] .chapter-pages__solve textarea { resize: none !important; max-height: 112px; }
-[data-layout="app"] .chapter-pages__solve .pixel-button { min-height: 36px; padding: 5px 8px; }
-[data-layout="app"] .chapter-pages__solve button:not(.pixel-button) { padding: 6px 8px !important; font-family: var(--font-body) !important; }
+[data-layout="app"] .character-talk__portrait { width: 37px !important; height: 37px !important; }
+[data-layout="app"] .character-talk__name { flex-wrap: wrap; gap: 2px 5px !important; }
+[data-layout="app"] .character-talk__name span { font: 700 .72rem/1.2 var(--font-body) !important; }
+[data-layout="app"] .character-talk__dialog p { font-size: .79rem !important; line-height: 1.35 !important; }
+[data-layout="app"] .chapter-case-file__concept { padding: 8px !important; margin-bottom: 8px !important; }
+[data-layout="app"] .chapter-case-file__concept h4,
+[data-layout="app"] .chapter-case-file__solve-title {
+  display: block;
+  color: #8ce9db;
+  margin-bottom: 5px;
+  font: 700 .88rem/1.25 var(--font-body) !important;
+}
+[data-layout="app"] .chapter-case-file__concept > div { gap: 4px !important; }
+[data-layout="app"] .chapter-case-file__briefing code { white-space: pre-wrap; }
+[data-layout="app"] .chapter-case-file__solve > div { margin-top: 4px !important; }
+[data-layout="app"] .chapter-case-file__solve textarea { resize: none !important; max-height: 112px; }
+[data-layout="app"] .chapter-case-file__solve .pixel-button { min-height: 36px; padding: 5px 8px; }
+[data-layout="app"] .chapter-case-file__solve button:not(.pixel-button) { padding: 6px 8px !important; font-family: var(--font-body) !important; }
 [data-layout="app"] .sql-editor__tables { flex-wrap: wrap; overflow: visible !important; }
 [data-layout="app"] .sql-editor__results { max-height: none !important; overflow: visible !important; }
 [data-layout="app"] .sql-editor__results table { table-layout: fixed; }

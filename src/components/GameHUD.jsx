@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import useStore from '../store/useStore';
 import { getCharacterById } from '../data/characterSprites';
+import CharacterPortrait from './CharacterPortrait';
 import audioManager from '../services/audioManager';
 
 const GameHUD = () => {
@@ -47,17 +48,7 @@ const GameHUD = () => {
           cursor: 'pointer'
         }}
       >
-        <div style={{ width: '24px', height: '24px', borderRadius: '4px', overflow: 'hidden', backgroundColor: '#0f172a' }}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style={{ shapeRendering: 'crispEdges' }}>
-            <rect width="24" height="24" fill="#0f172a" />
-            <rect x="5" y="4" width="14" height="6" fill={activeChar.hairColor} />
-            <rect x="7" y="7" width="10" height="7" fill={activeChar.skinColor} />
-            <rect x="9" y="9" width="2" height="2" fill="#0f172a" />
-            <rect x="13" y="9" width="2" height="2" fill="#0f172a" />
-            <rect x="6" y="14" width="12" height="8" fill={activeChar.coatColor} />
-            <rect x="10" y="14" width="4" height="8" fill={activeChar.accentColor} />
-          </svg>
-        </div>
+        <CharacterPortrait character={activeChar} className="hud-portrait" />
         <span style={{ fontFamily: 'var(--font-pixel)', fontSize: '0.7rem', color: 'var(--accent-gold)' }}>
           {activeChar.name}
         </span>

@@ -124,6 +124,7 @@ test('verified account signup, password reset, access control, and progress afte
   assert.equal((await request('/' + email + '/certificate')).status, 401);
   useStore.getState().login({ email, name: 'Learner' }, signedIn.user);
   useStore.getState().completeMission('c1_m1', 60, 20);
+  useStore.getState().updateCharacter('f3');
   useStore.getState().completeChapter(1);
   const certificate = await useStore.getState().claimWorldCertificate('sql');
   useStore.getState().updateSqlProgress(1, 1);
@@ -141,6 +142,7 @@ test('verified account signup, password reset, access control, and progress afte
   assert.equal(useStore.getState().worldCertificates.sql.id, certificate.id);
   assert.equal((await api.getCertificateFromApi(email)).certificates.worldCertificates.sql.id, certificate.id);
   assert.equal(useStore.getState().xp, 60);
+  assert.equal(useStore.getState().character, 'f3');
   assert.equal(useStore.getState().coins, 20);
   assert.equal(useStore.getState().sqlProgress.currentMissionIndex, 1);
   assert.equal(useStore.getState().pythonProgress.currentChapter, 2);

@@ -451,7 +451,12 @@ const useStore = create(
         return newState;
       }),
       
-      updateCharacter: (characterId) => set({ character: characterId }),
+      updateCharacter: (characterId) => set(state => {
+        if (state.character === characterId) return state;
+        const change = { character: characterId };
+        if (state.user && !state.isGuest) debouncedSaveProgress(state.user.email, { ...state, ...change });
+        return change;
+      }),
 
       setDailyGoalMinutes: (mins) => set({ dailyGoalMinutes: mins }),
 

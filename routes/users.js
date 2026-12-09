@@ -178,6 +178,13 @@ const validateProgressInput = (data) => {
   }
   const clean = {};
 
+  if (data.character !== undefined) {
+    if (typeof data.character !== 'string' || !/^[mf][1-6]$/.test(data.character)) {
+      return { valid: false, message: 'Choose a valid CodeSaga portrait.' };
+    }
+    clean.character = data.character;
+  }
+
   if (data.xp !== undefined) {
     if (typeof data.xp !== 'number' || !Number.isFinite(data.xp) || data.xp < 0 || data.xp > 10000000) {
       return { valid: false, message: 'XP must be a non-negative number up to 10,000,000.' };
@@ -519,6 +526,7 @@ router.get('/:email/progress', requireSession, requireAccountOwner, async (req, 
         level: user.level,
         coins: user.coins,
         streak: user.streak,
+        character: user.character,
         completedMissions: user.completedMissions,
         completedChapters: user.completedChapters,
         unlockedChapters: user.unlockedChapters,

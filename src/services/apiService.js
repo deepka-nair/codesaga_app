@@ -200,7 +200,7 @@ export async function getUserProgressFromApi(email) {
 export const worldProgressKeys = ['sqlProgress', 'pythonProgress', 'javaProgress', 'frontendProgress', 'cppProgress', 'backendProgress'];
 
 function progressPayload(state) {
-  const values = ['xp', 'level', 'coins', 'streak', 'completedMissions', 'completedChapters',
+  const values = ['xp', 'level', 'coins', 'streak', 'character', 'completedMissions', 'completedChapters',
     'unlockedChapters', 'currentWorld', 'earnedAchievements'];
   const payload = Object.fromEntries(values.map(key => [key, state[key]]));
   payload.worldProgress = {

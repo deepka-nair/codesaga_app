@@ -45,7 +45,7 @@ const Login = () => {
   useEffect(() => {
     if (!showOpening) return;
     openingPlayed = true;
-    const timeout = window.setTimeout(() => setShowOpening(false), 1050);
+    const timeout = window.setTimeout(() => setShowOpening(false), 1800);
     return () => window.clearTimeout(timeout);
   }, [showOpening]);
   
@@ -287,8 +287,10 @@ const Login = () => {
 
   if (showOpening) {
     return (
-      <main className="login-opening" aria-label="Opening CodeSaga">
-        <img src="/assets/codesaga-logo-web.png" alt="CodeSaga" />
+      <main className="login-opening">
+        <div className="login-opening__scene" aria-hidden="true" />
+        <div className="login-opening__lights" aria-hidden="true" />
+        <h1>Welcome to<br />Pixel World</h1>
       </main>
     );
   }

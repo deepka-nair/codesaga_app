@@ -29,6 +29,7 @@ const userSchema = new mongoose.Schema({
     select: false
   },
   sessionVersion: { type: Number, default: 0 },
+  character: { type: String, match: /^[mf][1-6]$/ },
   verified: {
     type: Boolean,
     default: true

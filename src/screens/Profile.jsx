@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import PixelPanel from '../components/PixelPanel';
 import GameButton from '../components/GameButton';
 import GameHUD from '../components/GameHUD';
+import CharacterPortrait from '../components/CharacterPortrait';
+import MobileProfile from '../components/MobileProfile';
+import PortraitPicker from '../components/PortraitPicker';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { getCharacterById } from '../data/characterSprites';
 import audioManager from '../services/audioManager';
@@ -57,6 +60,7 @@ const Profile = () => {
   const activeChar = getCharacterById(character || 'm1');
 
   const [activeTab, setActiveTab] = useState('overview');
+  const [pickingPortrait, setPickingPortrait] = useState(false);
 
   const [githubInput, setGithubInput] = useState('');
   const [linkedinInput, setLinkedinInput] = useState('');
@@ -177,7 +181,7 @@ const Profile = () => {
 
   const handleChangeCharacter = () => {
     audioManager.playClick();
-    navigate('/onboarding');
+    setPickingPortrait(true);
   };
 
   const handleTabSwitch = (tab) => {
@@ -232,8 +236,23 @@ const Profile = () => {
     { id: 'codesaga_certified', title: 'CODE SAGA CERTIFIED', icon: '🎓', desc: 'Earn your first official CodeSaga certificate.', unlockCondition: 'Certificate Issued' },
   ];
 
+  if (document.documentElement.dataset.layout === 'app') {
+    return <MobileProfile earnedCertCount={earnedCertCount} />;
+  }
+
   return (
     <ErrorBoundary>
+      {pickingPortrait && (
+        <div className="profile-portrait-overlay" role="dialog" aria-modal="true" aria-label="Choose portrait">
+          <div className="profile-portrait-overlay__card">
+            <header><h2>Choose your portrait</h2><GameButton onClick={() => setPickingPortrait(false)} variant="secondary">Close</GameButton></header>
+            <PortraitPicker selected={character} onSelect={id => {
+              storeState.updateCharacter(id);
+              setPickingPortrait(false);
+            }} />
+          </div>
+        </div>
+      )}
       <div 
         style={{ 
           minHeight: '100vh',
@@ -305,12 +324,7 @@ const Profile = () => {
                   position: 'relative'
                 }}
               >
-                <img
-                  src={`/assets/characters/${activeChar.id}_${activeChar.name.toLowerCase()}.jpg`}
-                  alt={activeChar.name}
-                  onError={(e) => { e.target.style.display = 'none'; }}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
+                <CharacterPortrait character={activeChar} alt={activeChar.name} />
               </div>
 
               {/* Character Info & Metadata */}

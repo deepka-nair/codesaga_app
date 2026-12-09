@@ -14,12 +14,17 @@ const CharacterTalk = ({
 
   // Natural Blinking Animation Interval
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let reopen;
     const blinkInterval = setInterval(() => {
       setEyeState('closed');
-      setTimeout(() => setEyeState('open'), 160);
+      reopen = setTimeout(() => setEyeState('open'), 160);
     }, 4500 + Math.random() * 2000);
 
-    return () => clearInterval(blinkInterval);
+    return () => {
+      clearInterval(blinkInterval);
+      clearTimeout(reopen);
+    };
   }, []);
 
   // Trigger natural English speech dialogue
@@ -74,6 +79,14 @@ const CharacterTalk = ({
   return (
     <div className="character-talk"
       onClick={handleTalkTrigger}
+      role="button"
+      tabIndex={0}
+      onKeyDown={event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          handleTalkTrigger();
+        }
+      }}
       data-cursor="interaction"
       style={{
         display: 'flex',
@@ -107,17 +120,18 @@ const CharacterTalk = ({
         }}
       >
         {/* Character Portrait Asset */}
-        <img
-          src={imageSrc}
-          alt={character.name}
-          onError={(e) => { e.target.style.display = 'none'; }}
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            display: 'block'
-          }}
-        />
+        {character.id === 'f1' || character.id === 'm1' ? (
+          <span
+            className="character-talk__face"
+            role="img"
+            aria-label={character.name}
+            data-blinking={eyeState === 'closed'}
+            data-speaking={isSpeaking}
+            style={{ '--guide-row': character.id === 'f1' ? '0%' : '100%' }}
+          />
+        ) : (
+          <img src={imageSrc} alt={character.name} className="character-portrait" />
+        )}
       </div>
 
 

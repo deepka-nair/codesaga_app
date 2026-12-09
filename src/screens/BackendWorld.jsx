@@ -277,9 +277,9 @@ const BackendWorld = () => {
           color: '#F6F4EB'
         }}
       >
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+        <div className="mission-layout">
           {/* Header Bar */}
-          <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+          <header className="mission-layout__header">
             <div
               onClick={() => navigate('/worlds')}
               data-cursor="interaction"
@@ -300,16 +300,7 @@ const BackendWorld = () => {
           </header>
 
           {/* Chapter Selection Bar */}
-          <div
-            style={{
-              display: 'flex',
-              gap: '0.5rem',
-              overflowX: 'auto',
-              paddingBottom: '0.75rem',
-              marginBottom: '1.5rem',
-              scrollbarWidth: 'thin'
-            }}
-          >
+          <div className="mission-layout__chapters" aria-label="Chapters">
             {BACKEND_CURRICULUM.map((ch) => {
               const isActive = activeChapterId === ch.id;
 
@@ -343,7 +334,7 @@ const BackendWorld = () => {
           </div>
 
           {/* Main Gameplay Layout */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '1.5rem' }}>
+          <div className="mission-layout__content">
             <PixelPanel style={{ backgroundColor: '#173536', borderColor: '#234a4b', borderTop: `4px solid ${activeChapter.color}` }}>
               {/* Mission Card Header */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -382,7 +373,7 @@ const BackendWorld = () => {
                   <h4 style={{ color: '#ef4444', fontSize: '0.8rem', marginBottom: '0.5rem', fontFamily: 'var(--font-pixel)' }}>
                     📖 BACKEND BRIEFING & EXPLANATION
                   </h4>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem', fontSize: '0.8rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '0.75rem', fontSize: '0.8rem' }}>
                     <div><strong style={{ color: '#E6A93D' }}>WHAT:</strong> {currentMission.conceptExplanation.what}</div>
                     <div><strong style={{ color: '#E6A93D' }}>WHY:</strong> {currentMission.conceptExplanation.why}</div>
                     <div><strong style={{ color: '#E6A93D' }}>WHEN:</strong> {currentMission.conceptExplanation.when}</div>

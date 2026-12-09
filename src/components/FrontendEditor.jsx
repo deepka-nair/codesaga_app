@@ -191,7 +191,7 @@ const FrontendEditor = ({
 
         {/* Toolbar Controls */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <div className="editor-toolbar__actions">
             <GameButton onClick={handleRunScript} variant="gold">
               ▶ RENDER WEBPAGE PREVIEW
             </GameButton>

@@ -274,36 +274,14 @@ const Login = () => {
   };
 
   return (
-    <div style={{
-      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-      minHeight: '100vh', padding: '2rem',
-      background: 'url("/login-bg.jpg") center/cover no-repeat fixed',
-      position: 'relative'
-    }}>
-      <div style={{
-        position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-        backgroundColor: 'rgba(10, 14, 23, 0.8)'
-      }} />
-
-      <div style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: '440px' }}>
-        <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-          <h1 style={{ margin: 0, padding: 0, lineHeight: 1, fontSize: 0 }}>
-            CodeSaga
-            <span style={{ position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px', overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', border: 0 }}>
-              CodeSaga
-            </span>
-            <img 
-              src="/assets/codesaga-logo-web.png" 
-              alt="CodeSaga" 
-              style={{ maxHeight: '70px', maxWidth: '100%', objectFit: 'contain', marginBottom: '0.5rem' }} 
-            />
-          </h1>
-          <p style={{ fontFamily: 'var(--font-pixel)', fontSize: '0.75rem', color: 'var(--accent-teal)', textShadow: '1px 1px 0 #000' }}>
-            Interactive Programming & RPG Detective Quests
-          </p>
+    <main className="login-layout">
+      <div className="login-layout__shell">
+        <div className="login-layout__brand">
+          <h1><img src="/assets/codesaga-logo-web.png" alt="CodeSaga" /></h1>
+          <p>Solve cases. Learn to code.</p>
         </div>
 
-        <PixelPanel style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <PixelPanel className="login-layout__form">
           {statusMessage && (
             <div style={{ 
               color: statusMessage.type === 'error' ? '#fee2e2' : statusMessage.type === 'success' ? '#ccfbf1' : '#e0f2fe', 
@@ -323,17 +301,17 @@ const Login = () => {
             <form onSubmit={handlePasswordLogin} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div style={{ textAlign: 'center' }}>
                 <h3 style={{ color: 'var(--accent-gold)', fontFamily: 'var(--font-pixel)', fontSize: '1rem', marginBottom: '0.4rem' }}>
-                  🔑 CODESAGA LOGIN
+                  Sign in
                 </h3>
                 <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0 }}>
-                  Enter your registered email and password to continue your quest.
+                  Continue your coding adventure.
                 </p>
               </div>
 
               <div>
-                <label style={{ display: 'block', marginBottom: '0.4rem', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Email Address</label>
+                <label htmlFor="login-email" style={{ display: 'block', marginBottom: '0.4rem', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Email Address</label>
                 <input 
-                  type="email" 
+                  type="email" id="login-email" autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="detective@codesaga.io"
@@ -350,7 +328,7 @@ const Login = () => {
 
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                  <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Password</label>
+                  <label htmlFor="login-password" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Password</label>
                   <button
                     type="button"
                     onClick={() => {
@@ -367,7 +345,7 @@ const Login = () => {
                   </button>
                 </div>
                 <input 
-                  type="password" 
+                  type="password" id="login-password" autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
@@ -399,7 +377,7 @@ const Login = () => {
                   data-cursor="interaction"
                   style={{ background: 'none', border: 'none', color: 'var(--accent-teal)', fontSize: '0.8rem', textDecoration: 'underline', cursor: 'pointer' }}
                 >
-                  📩 Sign in with Email OTP instead
+                  Create an account
                 </button>
               </div>
             </form>
@@ -637,11 +615,11 @@ const Login = () => {
           </div>
 
           <GameButton onClick={handleGuestPlay} variant="secondary">
-            CONTINUE AS GUEST 🎭
+            Continue as guest
           </GameButton>
         </PixelPanel>
       </div>
-    </div>
+    </main>
   );
 };
 

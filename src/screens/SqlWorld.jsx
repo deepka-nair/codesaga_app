@@ -258,9 +258,9 @@ const SqlWorld = () => {
         padding: '1.5rem 1rem'
       }}
     >
-      <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+      <div className="mission-layout">
         {/* Header Bar */}
-        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+        <header className="mission-layout__header">
           <div
             onClick={() => navigate('/worlds')}
             data-cursor="interaction"
@@ -363,16 +363,7 @@ const SqlWorld = () => {
         )}
 
         {/* Chapter Selection Carousel Bar */}
-        <div
-          style={{
-            display: 'flex',
-            gap: '0.5rem',
-            overflowX: 'auto',
-            paddingBottom: '0.75rem',
-            marginBottom: '1.5rem',
-            scrollbarWidth: 'thin'
-          }}
-        >
+        <div className="mission-layout__chapters" aria-label="Chapters">
           {SQL_CURRICULUM.map((ch) => {
             const userEmail = String(useStore.getState().user?.email || '').trim().toLowerCase();
             const isSpecial = userEmail === 'deepkanair8@gmail.com';
@@ -414,7 +405,7 @@ const SqlWorld = () => {
         </div>
 
         {/* Main Gameplay Layout Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '1.5rem' }}>
+        <div className="mission-layout__content">
 
           {/* Mission Card Header */}
           <PixelPanel style={{ borderTop: `4px solid ${activeChapter.color}` }}>
@@ -453,7 +444,7 @@ const SqlWorld = () => {
                   <h4 style={{ color: '#06b6d4', fontSize: '0.8rem', marginBottom: '0.5rem', fontFamily: 'var(--font-pixel)' }}>
                     📖 SQL BRIEFING & EXPLANATION
                   </h4>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem', fontSize: '0.8rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '0.75rem', fontSize: '0.8rem' }}>
                     {currentMission.conceptExplanation.what && <div><strong style={{ color: '#E6A93D' }}>WHAT:</strong> {currentMission.conceptExplanation.what}</div>}
                     {currentMission.conceptExplanation.why && <div><strong style={{ color: '#E6A93D' }}>WHY:</strong> {currentMission.conceptExplanation.why}</div>}
                     {currentMission.conceptExplanation.when && <div><strong style={{ color: '#E6A93D' }}>WHEN:</strong> {currentMission.conceptExplanation.when}</div>}

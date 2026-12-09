@@ -42,7 +42,7 @@ export class LoginPage {
     this.verifyOtpBtn = By.xpath("//button[contains(.,'VERIFY OTP')]");
     this.createPasswordSubmitBtn = By.xpath("//button[contains(.,'CREATE PASSWORD')]");
     this.nextUsernameBtn = By.xpath("//button[contains(.,'NEXT: CREATE PASSWORD')]");
-    this.guestBtn = By.xpath("//button[contains(.,'CONTINUE AS GUEST')]");
+    this.guestBtn = By.xpath("//button[normalize-space(.)='Continue as guest']");
     this.forgotPasswordBtn = By.xpath("//button[contains(.,'Forgot password?')]");
     this.otpModeToggleBtn = By.xpath("//button[contains(.,'Sign in with Email OTP instead')]");
     this.backToPasswordBtn = By.xpath("//button[contains(.,'Back to Password Login')]");

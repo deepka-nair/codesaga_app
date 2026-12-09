@@ -22,8 +22,8 @@ const GameHUD = () => {
   const safeXp = xp || 0;
   const safeLevel = level || 1;
   const safeCoins = coins || 0;
-  const safeStreak = streak || 1;
-  const safeHearts = hearts || 5;
+  const safeStreak = streak ?? 1;
+  const safeHearts = hearts ?? 5;
 
   const currentXpProgress = safeXp % 500;
   const xpPercentage = (currentXpProgress / 500) * 100;
@@ -31,7 +31,8 @@ const GameHUD = () => {
   return (
     <div className="hud-container" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
       {/* Player Character Avatar */}
-      <div 
+      <button
+        type="button"
         onClick={handleOpenProfile}
         data-cursor="interaction"
         title="Open Character Sheet Profile"
@@ -60,7 +61,7 @@ const GameHUD = () => {
         <span style={{ fontFamily: 'var(--font-pixel)', fontSize: '0.7rem', color: 'var(--accent-gold)' }}>
           {activeChar.name}
         </span>
-      </div>
+      </button>
 
       {/* Level & XP */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '85px' }}>
@@ -93,6 +94,8 @@ const GameHUD = () => {
 
       {/* Audio Mute Toggle Button */}
       <button
+        type="button"
+        aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
         onClick={handleMuteToggle}
         data-cursor="interaction"
         style={{

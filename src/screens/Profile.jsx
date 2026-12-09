@@ -4,7 +4,7 @@ import PixelPanel from '../components/PixelPanel';
 import GameButton from '../components/GameButton';
 import GameHUD from '../components/GameHUD';
 import CharacterPortrait from '../components/CharacterPortrait';
-import ProfilePages from '../components/ProfilePages';
+import CompactProfile from '../components/CompactProfile';
 import PortraitPicker from '../components/PortraitPicker';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { getCharacterById } from '../data/characterSprites';
@@ -236,6 +236,8 @@ const Profile = () => {
     { id: 'codesaga_certified', title: 'CODE SAGA CERTIFIED', icon: '🎓', desc: 'Earn your first official CodeSaga certificate.', unlockCondition: 'Certificate Issued' },
   ];
 
+  const compact = document.documentElement.dataset.layout === 'app';
+
   return (
     <ErrorBoundary>
       {pickingPortrait && (
@@ -249,7 +251,37 @@ const Profile = () => {
           </div>
         </div>
       )}
-      <ProfilePages>
+      {compact ? (
+        <CompactProfile
+          account={safeUser}
+          character={activeChar}
+          stats={[[ 'Level', safeLevel ], [ 'XP', safeXp ], [ 'Coins', safeCoins ], [ 'Streak', streak ?? 0 ]]}
+          worlds={worldsProgress}
+          badges={achievementsList}
+          earned={safeEarned}
+          tab={activeTab}
+          onTab={handleTabSwitch}
+          onReturn={() => navigate('/worlds')}
+          onChangePortrait={handleChangeCharacter}
+          goals={{ longest: longestStreak ?? 0, today: todayActivityMinutes ?? 0, week: safeWeekly, target: safeGoal, onChange: setDailyGoalMinutes }}
+          certificates={{
+            name: certificateName || '',
+            placeholder: safeUser.name,
+            preview: isGuest,
+            worlds: (isGuest ? ['sql'] : worldKeys.filter(id => isDev || isWorldCompleted(id, storeState)))
+              .map(id => ({ id, label: worldsProgress.find(world => world.id === id).language })),
+            onName: updateCertificateName,
+            onOpen: id => navigate(`/certificate?world=${id}`)
+          }}
+          career={{
+            profile: githubProfile, input: githubInput, loading: githubLoading, error: githubLocalError,
+            publishing: showPublishModal, token: patInput, status: publishStatus,
+            onInput: setGithubInput, onConnect: handleConnectGithub, onDisconnect: handleDisconnectGithub,
+            onRefresh: handleRefreshGithub, onPublish: handlePublishProject,
+            onPublishing: setShowPublishModal, onToken: setPatInput
+          }}
+        />
+      ) : (
       <div className="character-sheet"
         style={{ 
           minHeight: '100vh',
@@ -934,7 +966,7 @@ const Profile = () => {
 
         </div>
       </div>
-      </ProfilePages>
+      )}
     </ErrorBoundary>
   );
 };

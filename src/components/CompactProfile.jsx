@@ -103,6 +103,9 @@ function Badges({ badges, earned }) {
 function Career({ certificates, github }) {
   const [view, setView] = useState('certificates');
   const [world, setWorld] = useState(certificates.worlds[0]?.id || '');
+  const [repoId, setRepoId] = useState('');
+  const repos = github.profile?.repos || [];
+  const selectedRepo = repos.find(repo => String(repo.id) === repoId);
   return (
     <div className="compact-profile__details">
       <label className="compact-profile__row">
@@ -146,6 +149,15 @@ function Career({ certificates, github }) {
             <button type="button" onClick={() => github.onPublishing(true)}>Publish project</button>
           </div>
         )}
+        {!github.publishing && repos.length > 0 && (
+          <div className="compact-profile__row compact-profile__form-row">
+            <select aria-label="GitHub repository" value={repoId} onChange={event => setRepoId(event.target.value)}>
+              <option value="">Public repositories</option>
+              {repos.map(repo => <option key={repo.id} value={repo.id}>{repo.name}</option>)}
+            </select>
+            {selectedRepo && <a href={selectedRepo.html_url} target="_blank" rel="noreferrer">Open repo</a>}
+          </div>
+        )}
       </> : (
         <form className="compact-profile__row compact-profile__form-row" onSubmit={event => { event.preventDefault(); github.onConnect(); }}>
           <input aria-label="GitHub username" placeholder="GitHub username" value={github.input} onChange={event => github.onInput(event.target.value)} />
@@ -153,7 +165,10 @@ function Career({ certificates, github }) {
         </form>
       )}
       {view === 'github' && (github.error || github.status) && (
-        <p className="compact-profile__hint" role="status">{github.error || github.status.message}</p>
+        <p className="compact-profile__hint" role="status">
+          {github.error || github.status.message}
+          {!github.error && github.status?.url && <> <a href={github.status.url} target="_blank" rel="noreferrer">Open repository</a></>}
+        </p>
       )}
     </div>
   );

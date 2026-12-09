@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { CodeXml } from 'lucide-react';
 import PixelPanel from '../components/PixelPanel';
 import GameButton from '../components/GameButton';
 import audioManager from '../services/audioManager';
@@ -299,7 +300,10 @@ const Login = () => {
     <main className="login-layout">
       <div className="login-layout__shell">
         <div className="login-layout__brand">
-          <h1><img src="/assets/codesaga-logo-web.png" alt="CodeSaga" /></h1>
+          <h1>
+            <img src="/assets/codesaga-logo-web.png" alt="CodeSaga" />
+            <span className="login-layout__wordmark"><CodeXml aria-hidden="true" />Code<span>Saga</span></span>
+          </h1>
           <p>Solve cases. Learn to code.</p>
         </div>
 

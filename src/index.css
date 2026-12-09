@@ -251,6 +251,7 @@ button {
 
 .login-layout__brand img { display: block; width: min(100%, 250px); height: auto; }
 .login-layout__brand p { font-size: clamp(1.1rem, 2vw, 1.6rem); color: #b8eadf; }
+.login-layout__wordmark { display: none; }
 
 .login-opening {
   min-height: 100svh;
@@ -382,16 +383,16 @@ button {
 .portrait-picker button[aria-pressed="true"] { border-color: #76e4d4; color: #76e4d4; }
 .portrait-picker .character-portrait { width: min(100%, 82px); height: auto; aspect-ratio: 1; border-radius: 6px; }
 
-[data-layout="app"] .app-container > .compact-profile {
+.app-container > .compact-profile {
   width: min(100%, 480px);
   margin-inline: auto;
   display: flex;
   flex-direction: column;
   gap: 7px;
   padding: 10px 12px;
-  overflow: hidden;
   color: #eff6f4;
 }
+[data-layout="app"] .app-container > .compact-profile { overflow: hidden; }
 .compact-profile__header,
 .compact-profile__identity,
 .compact-profile__row,
@@ -480,6 +481,76 @@ button {
 .compact-profile__badges button[aria-pressed="true"] { border-color: #f1c681; }
 .compact-profile__field { display: grid; gap: 2px; font-size: .72rem; color: #a8c1bd; }
 .compact-profile__hint { color: #b9d0ca; font-size: .72rem; overflow-wrap: anywhere; }
+.compact-profile__hint a { color: #9de6de; }
+
+@media (min-width: 681px) {
+  :root:not([data-layout="app"]) .login-layout {
+    display: block;
+    padding: 0;
+    background: #101a29;
+  }
+
+  :root:not([data-layout="app"]) .login-layout__shell {
+    width: 100%;
+    min-height: 100svh;
+    grid-template-columns: minmax(0, 1.15fr) minmax(340px, 1fr);
+    border: 0;
+    border-radius: 0;
+  }
+
+  :root:not([data-layout="app"]) .login-layout__brand {
+    background: linear-gradient(0deg, #08141fb8, #08141f3d), url('/login-bg.jpg') center / cover no-repeat;
+    padding: clamp(30px, 7vw, 90px);
+  }
+
+  :root:not([data-layout="app"]) .login-layout__brand img { display: none; }
+  :root:not([data-layout="app"]) .login-layout__wordmark {
+    display: inline-flex;
+    align-items: center;
+    font: 750 clamp(2.4rem, 5vw, 5rem)/1 var(--font-body);
+    letter-spacing: -.05em;
+    text-shadow: 0 3px 24px #08141f, 0 2px 4px #08141f;
+  }
+  .login-layout__wordmark svg { width: .72em; height: .72em; margin-right: .22em; color: #6be8d7; }
+  .login-layout__wordmark > span { color: #92eddd; }
+
+  :root:not([data-layout="app"]) .login-layout__form {
+    width: 100%;
+    justify-content: center;
+    border-left: 1px solid #24374c;
+    padding: 36px max(24px, calc((100% - 410px) / 2));
+  }
+  :root:not([data-layout="app"]) .login-layout__form form h3 {
+    color: #f8fafc !important;
+    font: 750 clamp(1.4rem, 3vw, 2.05rem)/1.15 var(--font-body) !important;
+  }
+  :root:not([data-layout="app"]) .login-layout__form :is(label, button:not(.pixel-button)) {
+    font-family: var(--font-body) !important;
+    font-weight: 600;
+  }
+
+  :root:not([data-layout="app"]) .app-container > .compact-profile {
+    width: min(100%, 830px);
+    gap: 14px;
+    padding: clamp(18px, 4vw, 48px);
+  }
+
+  :root:not([data-layout="app"]) .compact-profile__header h1 { font-size: 1.55rem; }
+  :root:not([data-layout="app"]) .compact-profile__identity { gap: 14px; padding: 11px 14px; }
+  :root:not([data-layout="app"]) .compact-profile .compact-profile__avatar { width: 60px; height: 60px; flex-basis: 60px; }
+  :root:not([data-layout="app"]) .compact-profile__name h2 { font-size: 1.2rem; }
+  :root:not([data-layout="app"]) .compact-profile__name p { font-size: .85rem; }
+  :root:not([data-layout="app"]) .compact-profile__stats { gap: 8px; }
+  :root:not([data-layout="app"]) .compact-profile__stats div { padding: 9px 5px; }
+  :root:not([data-layout="app"]) .compact-profile__stats dd { font-size: 1.1rem; }
+  :root:not([data-layout="app"]) .compact-profile__tabs { gap: 7px; }
+  :root:not([data-layout="app"]) .compact-profile__tabs button { min-height: 42px; font-size: .84rem; }
+  :root:not([data-layout="app"]) .compact-profile__content { padding: 10px; }
+  :root:not([data-layout="app"]) .compact-profile__worlds,
+  :root:not([data-layout="app"]) .compact-profile__badges { gap: 8px; }
+  :root:not([data-layout="app"]) .compact-profile__worlds li { padding: 9px 10px; font-size: .9rem; }
+  :root:not([data-layout="app"]) .compact-profile__badges button { font-size: .78rem; }
+}
 [data-layout="app"] .profile-portrait-overlay__card { overflow: hidden; }
 [data-layout="app"] .profile-portrait-overlay__card .character-portrait { max-width: min(74px, 12dvh); }
 

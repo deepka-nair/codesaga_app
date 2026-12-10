@@ -170,3 +170,32 @@ Published directly from **CodeSaga RPG Programming Quests**.
     name: repoData.name
   };
 };
+
+export async function publishCapstoneToGithub({ token, name, title, filename, source, isPrivate, target, onCreated }) {
+  const headers = {
+    Authorization: 'Bearer ' + token,
+    Accept: 'application/vnd.github+json',
+    'Content-Type': 'application/json'
+  };
+
+  async function github(path, method, body) {
+    const response = await fetch('https://api.github.com' + path, { method, headers, body: JSON.stringify(body) });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.message || 'GitHub returned HTTP ' + response.status);
+    return result;
+  }
+
+  if (!target) {
+    const repo = await github('/user/repos', 'POST', {
+      name, description: title + ' · CodeSaga capstone', private: isPrivate, auto_init: true
+    });
+    target = { owner: repo.owner.login, name: repo.name, url: repo.html_url };
+    onCreated(target);
+  }
+
+  const path = '/repos/' + encodeURIComponent(target.owner) + '/' + encodeURIComponent(target.name)
+    + '/contents/' + encodeURIComponent(filename);
+  const content = btoa(Array.from(new TextEncoder().encode(source), byte => String.fromCharCode(byte)).join(''));
+  await github(path, 'PUT', { message: 'Add CodeSaga capstone source', content });
+  return target.url;
+}

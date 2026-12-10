@@ -830,3 +830,48 @@ button {
 }
 
 [data-layout="app"] .mission-layout__actions .pixel-button { padding: 5px 8px; font-size: .78rem; }
+
+.world-final {
+  width: min(100%, 710px);
+  margin-inline: auto;
+  padding: clamp(10px, 3vw, 26px);
+}
+.world-final > header, .world-final__tabs { display: flex; align-items: center; gap: 10px; }
+.world-final > header { justify-content: space-between; margin-bottom: 12px; color: #b8d7d4; font-size: .8rem; }
+.world-final a { color: #8ce9db; }
+.world-final .pixel-panel {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: clamp(12px, 3vw, 24px);
+  background: #142b31;
+  border: 1px solid #42626b;
+  border-top: 3px solid #e6a93d;
+}
+.world-final h1 { color: #ffdda0; font-size: clamp(.9rem, 3.7vw, 1.4rem); }
+.world-final h2 { font: 700 clamp(1rem, 4vw, 1.35rem)/1.25 var(--font-body); }
+.world-final .world-final__note { color: #b3c6c3; font-size: .82rem; }
+.world-final ul { padding-left: 1.25rem; }
+.world-final__options, .world-final__form, .world-final__field { display: grid; gap: 6px; }
+.world-final .pixel-button { min-height: 39px; padding: 6px 10px; font: 650 .85rem/1.2 var(--font-body); text-transform: none; }
+.world-final__options button { text-align: left; }
+.world-final__tabs > button { flex: 1; }
+.world-final__tabs button[aria-pressed] {
+  padding: 7px;
+  border-radius: 6px;
+  border: 1px solid #496a72;
+  color: #e4f0ee;
+  font: 650 .85rem/1.2 var(--font-body);
+}
+.world-final__tabs button[aria-pressed="true"] { color: #102227; background: #f0c879; border-color: #f0c879; }
+.world-final__field :is(textarea, input) {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid #496a72;
+  border-radius: 6px;
+  background: #0a171d;
+  color: #f8fafc;
+  font-size: 1rem;
+}
+.world-final__field textarea { resize: vertical; }

@@ -1,9 +1,11 @@
 import React, { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import PixelPanel from './PixelPanel';
 import GameButton from './GameButton';
 import audioManager from '../services/audioManager';
 
 const ChapterCompletionModal = ({ chapter, xpEarned = 500, coinsEarned = 200, stars = 3, onContinue, isWorldComplete = false, worldId = 'sql', worldName = '' }) => {
+  const navigate = useNavigate();
   useEffect(() => {
     audioManager.playChapterCompleted();
   }, []);
@@ -22,6 +24,7 @@ const ChapterCompletionModal = ({ chapter, xpEarned = 500, coinsEarned = 200, st
         alignItems: 'center',
         justifyContent: 'center',
         padding: '1.5rem',
+        overflowY: 'auto',
       }}
     >
       <PixelPanel 
@@ -32,6 +35,8 @@ const ChapterCompletionModal = ({ chapter, xpEarned = 500, coinsEarned = 200, st
           border: '4px solid var(--accent-gold)',
           boxShadow: '0 0 30px rgba(245, 158, 11, 0.5)',
           padding: '2.5rem 2rem',
+          maxHeight: 'calc(100dvh - 3rem)',
+          overflowY: 'auto',
         }}
       >
         {/* Trophy / Star Banner */}
@@ -118,15 +123,16 @@ const ChapterCompletionModal = ({ chapter, xpEarned = 500, coinsEarned = 200, st
               🎉 WORLD COMPLETE!
             </h3>
             <p style={{ margin: 0, fontSize: '0.85rem' }}>
-              You have successfully completed <strong>{worldName || 'this world'}</strong>! Your official World Certificate is now unlocked.
+              Final chapter complete in <strong>{worldName || 'this world'}</strong>. Your next assignment is the interview and software project.
             </p>
           </div>
         )}
 
         {isWorldComplete ? (
-          <GameButton onClick={() => window.location.href = `/certificate?world=${worldId || 'sql'}`} variant="gold" style={{ width: '100%', padding: '1rem' }}>
-            VIEW CERTIFICATE 🎓
-          </GameButton>
+          <div style={{ display: 'grid', gap: '.5rem' }}>
+            <GameButton onClick={() => navigate('/final/' + worldId)} variant="gold">Start final interview</GameButton>
+            <GameButton onClick={() => navigate('/certificate?world=' + worldId)} variant="secondary">View certificate</GameButton>
+          </div>
         ) : (
           <GameButton onClick={onContinue} variant="gold" style={{ width: '100%', padding: '1rem' }}>
             CONTINUE TO NEXT CHAPTER →

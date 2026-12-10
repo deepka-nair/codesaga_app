@@ -127,7 +127,7 @@ export function debouncedSaveProgress(email, progressData, delayMs = 1500) {
     'character', 'experienceLevel', 'learningGoal', 'dailyGoalMinutes', 'todayActivityMinutes', 'completedMissions', 'completedChapters', 'unlockedChapters', 'chapterStars',
     'earnedAchievements', 'sqlProgress', 'pythonProgress', 'javaProgress', 'frontendProgress',
     'cppProgress', 'backendProgress', 'certificateName', 'certificateIssued', 'certificateId',
-    'certificateIssuedAt', 'worldCertificates'];
+    'certificateIssuedAt', 'worldCertificates', 'finalChallenges'];
   const snapshot = Object.fromEntries(keys.map(key => [key, progressData[key]]));
   const revision = crypto.randomUUID?.() || String(Date.now()) + Math.random();
   saveLocalAccountProgress(email, { ...snapshot, pendingCloudSync: revision, progressRevision: revision });

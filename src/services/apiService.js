@@ -201,7 +201,7 @@ export const worldProgressKeys = ['sqlProgress', 'pythonProgress', 'javaProgress
 
 function progressPayload(state) {
   const values = ['xp', 'level', 'coins', 'streak', 'character', 'completedMissions', 'completedChapters',
-    'unlockedChapters', 'currentWorld', 'earnedAchievements'];
+    'unlockedChapters', 'currentWorld', 'earnedAchievements', 'finalChallenges'];
   const payload = Object.fromEntries(values.map(key => [key, state[key]]));
   payload.worldProgress = {
     ...state.worldProgress,
@@ -217,11 +217,12 @@ function progressPayload(state) {
 
 export async function saveUserProgressToApi(email, progressData, token = getAuthToken()) {
   try {
+    const body = JSON.stringify(progressPayload(progressData));
     const res = await fetchWithRetry(`${API_BASE_URL}/api/users/${encodeURIComponent(normalizeEmail(email))}/progress`, {
       method: 'PUT',
-      keepalive: true,
+      keepalive: new TextEncoder().encode(body).length <= 60000,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token || ''}` },
-      body: JSON.stringify(progressPayload(progressData))
+      body
     });
     return res.ok ? await res.json() : { success: false, status: res.status };
   } catch {

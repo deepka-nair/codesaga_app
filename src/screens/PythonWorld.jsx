@@ -8,6 +8,7 @@ import ChapterNavigation from '../components/ChapterNavigation';
 import GameButton from '../components/GameButton';
 import PythonEditor from '../components/PythonEditor';
 import ChapterCompletionModal from '../components/ChapterCompletionModal';
+import { finishedChapters } from '../utils/finalChallenge';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { PYTHON_CURRICULUM, getPythonChapterById } from '../data/pythonCurriculum';
 import pythonEngine from '../services/pythonEngine';
@@ -101,7 +102,7 @@ const PythonWorld = () => {
         if (isGuest) {
           setShowGuestUnlockModal(true);
         } else {
-          completeChapter(activeChapterId, 3);
+          completeChapter(activeChapterId, 3, 'python');
           setShowCompletionModal(true);
         }
       }
@@ -133,7 +134,7 @@ const PythonWorld = () => {
         if (isGuest) {
           setShowGuestUnlockModal(true);
         } else {
-          completeChapter(activeChapterId, 3);
+          completeChapter(activeChapterId, 3, 'python');
           setShowCompletionModal(true);
         }
       }
@@ -161,7 +162,7 @@ const PythonWorld = () => {
         setShowGuestUnlockModal(true);
         return;
       }
-      completeChapter(activeChapterId, 3);
+      completeChapter(activeChapterId, 3, 'python');
       setShowCompletionModal(true);
     }
   };
@@ -191,7 +192,7 @@ const PythonWorld = () => {
     }
   };
 
-  const pyCompletedChapters = pythonProgress?.completedChapters || [];
+  const pyCompletedChapters = finishedChapters(useStore.getState(), 'python');
 
   const userEmail = String(useStore.getState().user?.email || '').trim().toLowerCase();
   const isSpecial = userEmail === 'deepkanair8@gmail.com';
@@ -509,6 +510,8 @@ const PythonWorld = () => {
               coinsEarned={150}
               stars={3}
               onContinue={handleModalContinue}
+              isWorldComplete={activeChapterId === 12}
+              worldId="python"
             />
           )}
 

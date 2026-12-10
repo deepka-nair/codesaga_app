@@ -8,6 +8,7 @@ import ChapterNavigation from '../components/ChapterNavigation';
 import GameButton from '../components/GameButton';
 import JavaEditor from '../components/JavaEditor';
 import ChapterCompletionModal from '../components/ChapterCompletionModal';
+import { finishedChapters } from '../utils/finalChallenge';
 import ErrorBoundary from '../components/ErrorBoundary';
 import Celebration from '../components/Celebration';
 import { JAVA_CURRICULUM, getJavaChapterById } from '../data/javaCurriculum';
@@ -106,7 +107,7 @@ const JavaWorld = () => {
         if (isGuest) {
           setShowGuestUnlockModal(true);
         } else {
-          completeChapter(activeChapterId, 3);
+          completeChapter(activeChapterId, 3, 'java');
           setShowCompletionModal(true);
         }
       }
@@ -139,7 +140,7 @@ const JavaWorld = () => {
         if (isGuest) {
           setShowGuestUnlockModal(true);
         } else {
-          completeChapter(activeChapterId, 3);
+          completeChapter(activeChapterId, 3, 'java');
           setShowCompletionModal(true);
         }
       }
@@ -167,7 +168,7 @@ const JavaWorld = () => {
         setShowGuestUnlockModal(true);
         return;
       }
-      completeChapter(activeChapterId, 3);
+      completeChapter(activeChapterId, 3, 'java');
       setShowCompletionModal(true);
     }
   };
@@ -197,7 +198,7 @@ const JavaWorld = () => {
     }
   };
 
-  const javaCompletedChapters = javaProgress?.completedChapters || [];
+  const javaCompletedChapters = finishedChapters(useStore.getState(), 'java');
 
   const userEmail = String(useStore.getState().user?.email || '').trim().toLowerCase();
   const isSpecial = userEmail === 'deepkanair8@gmail.com';
@@ -518,6 +519,8 @@ const JavaWorld = () => {
               coinsEarned={150}
               stars={3}
               onContinue={handleModalContinue}
+              isWorldComplete={activeChapterId === 12}
+              worldId="java"
             />
           )}
 

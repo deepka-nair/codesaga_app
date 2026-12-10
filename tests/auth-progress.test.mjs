@@ -125,6 +125,8 @@ test('verified account signup, password reset, access control, and progress afte
   useStore.getState().login({ email, name: 'Learner' }, signedIn.user);
   useStore.getState().completeMission('c1_m1', 60, 20);
   useStore.getState().updateCharacter('f3');
+  useStore.getState().completeChapter(1, 3, 'python');
+  useStore.getState().saveFinalChallenge('python', { answers: Array(10).fill(0), source: 'print("Case saved")' });
   useStore.getState().completeChapter(1);
   const certificate = await useStore.getState().claimWorldCertificate('sql');
   useStore.getState().updateSqlProgress(1, 1);
@@ -143,6 +145,8 @@ test('verified account signup, password reset, access control, and progress afte
   assert.equal((await api.getCertificateFromApi(email)).certificates.worldCertificates.sql.id, certificate.id);
   assert.equal(useStore.getState().xp, 60);
   assert.equal(useStore.getState().character, 'f3');
+  assert.deepEqual(useStore.getState().pythonProgress.completedChapters, [1]);
+  assert.equal(useStore.getState().finalChallenges.python.source, 'print("Case saved")');
   assert.equal(useStore.getState().coins, 20);
   assert.equal(useStore.getState().sqlProgress.currentMissionIndex, 1);
   assert.equal(useStore.getState().pythonProgress.currentChapter, 2);

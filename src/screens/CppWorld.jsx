@@ -8,6 +8,7 @@ import ChapterNavigation from '../components/ChapterNavigation';
 import GameButton from '../components/GameButton';
 import CppEditor from '../components/CppEditor';
 import ChapterCompletionModal from '../components/ChapterCompletionModal';
+import { finishedChapters } from '../utils/finalChallenge';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { CPP_CURRICULUM, getCppChapterById } from '../data/cppCurriculum';
 import cppEngine from '../services/cppEngine';
@@ -101,7 +102,7 @@ const CppWorld = () => {
         if (isGuest) {
           setShowGuestUnlockModal(true);
         } else {
-          completeChapter(activeChapterId, 3);
+          completeChapter(activeChapterId, 3, 'cpp');
           setShowCompletionModal(true);
         }
       }
@@ -133,7 +134,7 @@ const CppWorld = () => {
         if (isGuest) {
           setShowGuestUnlockModal(true);
         } else {
-          completeChapter(activeChapterId, 3);
+          completeChapter(activeChapterId, 3, 'cpp');
           setShowCompletionModal(true);
         }
       }
@@ -161,7 +162,7 @@ const CppWorld = () => {
         setShowGuestUnlockModal(true);
         return;
       }
-      completeChapter(activeChapterId, 3);
+      completeChapter(activeChapterId, 3, 'cpp');
       setShowCompletionModal(true);
     }
   };
@@ -191,7 +192,7 @@ const CppWorld = () => {
     }
   };
 
-  const cppCompletedChapters = cppProgress?.completedChapters || [];
+  const cppCompletedChapters = finishedChapters(useStore.getState(), 'cpp');
 
   const userEmail = String(useStore.getState().user?.email || '').trim().toLowerCase();
   const isSpecial = userEmail === 'deepkanair8@gmail.com';
@@ -507,6 +508,8 @@ const CppWorld = () => {
               coinsEarned={150}
               stars={3}
               onContinue={handleModalContinue}
+              isWorldComplete={activeChapterId === 12}
+              worldId="cpp"
             />
           )}
 

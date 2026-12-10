@@ -101,6 +101,7 @@ const useStore = create(
       certificateId: '',
       certificateIssuedAt: '',
       worldCertificates: {},
+      finalChallenges: {},
       githubConnected: false,
       githubProfile: null,
       githubStatus: 'NOT_CONNECTED',
@@ -369,6 +370,7 @@ const useStore = create(
           certificateId: mergedProgress.certificateId ?? mergedProgress.certificate_id ?? '',
           certificateIssuedAt: mergedProgress.certificateIssuedAt || mergedProgress.certificate_issued_at || '',
           worldCertificates: mergedProgress.worldCertificates || mergedProgress.world_certificates || {},
+          finalChallenges: mergedProgress.finalChallenges || {},
           sqlProgress: mergedProgress.sqlProgress ?? { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
           pythonProgress: mergedProgress.pythonProgress ?? { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
           javaProgress: mergedProgress.javaProgress ?? { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
@@ -523,8 +525,27 @@ const useStore = create(
         return newState;
       }),
 
-      completeChapter: (chapterId, stars = 3) => set((state) => {
+      saveFinalChallenge: (world, updates) => set(state => {
+        if (!state.user || state.isGuest) return state;
+        const finalChallenges = {
+          ...state.finalChallenges,
+          [world]: { ...state.finalChallenges[world], ...updates }
+        };
+        debouncedSaveProgress(state.user.email, { ...state, finalChallenges });
+        return { finalChallenges };
+      }),
+
+      completeChapter: (chapterId, stars = 3, world = 'sql') => set((state) => {
         if (state.isGuest) return state;
+        const key = world + 'Progress';
+        const worldProgress = state[key];
+        const worldUpdate = {
+          [key]: { ...worldProgress, completedChapters: [...new Set([...(worldProgress?.completedChapters || []), chapterId])] }
+        };
+        if (world !== 'sql') {
+          if (state.user) debouncedSaveProgress(state.user.email, { ...state, ...worldUpdate });
+          return worldUpdate;
+        }
         const currentChapters = state.completedChapters || [];
         const completedChapters = currentChapters.includes(chapterId)
           ? currentChapters
@@ -546,6 +567,7 @@ const useStore = create(
         }
 
         const newState = {
+          ...worldUpdate,
           completedChapters,
           unlockedChapters,
           chapterStars: {

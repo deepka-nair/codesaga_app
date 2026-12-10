@@ -2,6 +2,8 @@
  * CodeSaga 6 World Certificates Configuration & Helper Utilities
  */
 
+import { finishedChapters } from './finalChallenge.js';
+
 export const WORLD_CERTIFICATES = {
   sql: {
     id: "sql",
@@ -82,7 +84,7 @@ export function isWorldCompleted(worldId, storeState = {}) {
     completedChaptersCount = (storeState.backendProgress?.completedChapters || []).length;
   }
 
-  return completedChaptersCount >= config.totalChapters;
+  return Math.max(completedChaptersCount, finishedChapters(storeState, worldId).length) >= config.totalChapters;
 }
 
 /**

@@ -30,6 +30,7 @@ const userSchema = new mongoose.Schema({
   },
   sessionVersion: { type: Number, default: 0 },
   character: { type: String, match: /^[mf][1-6]$/ },
+  finalChallenges: { type: mongoose.Schema.Types.Mixed, default: undefined },
   verified: {
     type: Boolean,
     default: true

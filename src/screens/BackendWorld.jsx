@@ -8,6 +8,7 @@ import ChapterNavigation from '../components/ChapterNavigation';
 import GameButton from '../components/GameButton';
 import BackendEditor from '../components/BackendEditor';
 import ChapterCompletionModal from '../components/ChapterCompletionModal';
+import { finishedChapters } from '../utils/finalChallenge';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { BACKEND_CURRICULUM, getBackendChapterById } from '../data/backendCurriculum';
 import backendEngine from '../services/backendEngine';
@@ -102,7 +103,7 @@ const BackendWorld = () => {
         if (isGuest) {
           setShowGuestUnlockModal(true);
         } else {
-          completeChapter(activeChapterId, 3);
+          completeChapter(activeChapterId, 3, 'backend');
           setShowCompletionModal(true);
         }
       }
@@ -134,7 +135,7 @@ const BackendWorld = () => {
         if (isGuest) {
           setShowGuestUnlockModal(true);
         } else {
-          completeChapter(activeChapterId, 3);
+          completeChapter(activeChapterId, 3, 'backend');
           setShowCompletionModal(true);
         }
       }
@@ -162,7 +163,7 @@ const BackendWorld = () => {
         setShowGuestUnlockModal(true);
         return;
       }
-      completeChapter(activeChapterId, 3);
+      completeChapter(activeChapterId, 3, 'backend');
       setShowCompletionModal(true);
     }
   };
@@ -192,7 +193,7 @@ const BackendWorld = () => {
     }
   };
 
-  const beCompletedChapters = backendProgress?.completedChapters || [];
+  const beCompletedChapters = finishedChapters(useStore.getState(), 'backend');
 
   const userEmail = String(useStore.getState().user?.email || '').trim().toLowerCase();
   const isSpecial = userEmail === 'deepkanair8@gmail.com';
@@ -508,6 +509,8 @@ const BackendWorld = () => {
               coinsEarned={150}
               stars={3}
               onContinue={handleModalContinue}
+              isWorldComplete={activeChapterId === 12}
+              worldId="backend"
             />
           )}
 

@@ -8,6 +8,7 @@ import Dashboard from './screens/Dashboard';
 import SqlWorld from './screens/SqlWorld';
 import Profile from './screens/Profile';
 import CertificateView from './screens/CertificateView';
+import WorldFinal from './screens/WorldFinal';
 
 import PythonWorld from './screens/PythonWorld';
 import JavaWorld from './screens/JavaWorld';
@@ -250,6 +251,7 @@ function App() {
         } />
 
         {/* World & Mission Routes */}
+        <Route path="/final/:world" element={<ProtectedRoute><WorldFinal /></ProtectedRoute>} />
         <Route path="/world/:worldId" element={<ProtectedRoute><SqlWorld /></ProtectedRoute>} />
         
         {/* Fallback */}

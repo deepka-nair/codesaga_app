@@ -177,6 +177,23 @@ const validateProgressInput = (data) => {
     return { valid: false, message: 'Invalid progress data format.' };
   }
   const clean = {};
+  if (data.finalChallenges && typeof data.finalChallenges === 'object') {
+    clean.finalChallenges = {};
+    for (const world of ['sql', 'python', 'java', 'frontend', 'cpp', 'backend']) {
+      const challenge = data.finalChallenges[world];
+      if (!challenge || typeof challenge !== 'object') continue;
+      const entry = {};
+      if (Array.isArray(challenge.answers) && challenge.answers.length === 10 &&
+          challenge.answers.every(answer => Number.isInteger(answer) && answer >= 0 && answer <= 2)) {
+        entry.answers = challenge.answers;
+      }
+      if (typeof challenge.source === 'string') entry.source = challenge.source.slice(0, 7500);
+      if (typeof challenge.repository === 'string' && /^https:\/\/github\.com\/[\w-]+\/[\w.-]+$/.test(challenge.repository)) {
+        entry.repository = challenge.repository;
+      }
+      clean.finalChallenges[world] = entry;
+    }
+  }
 
   if (data.character !== undefined) {
     if (typeof data.character !== 'string' || !/^[mf][1-6]$/.test(data.character)) {
@@ -532,6 +549,7 @@ router.get('/:email/progress', requireSession, requireAccountOwner, async (req, 
         unlockedChapters: user.unlockedChapters,
         currentWorld: user.currentWorld,
         earnedAchievements: user.earnedAchievements,
+        finalChallenges: user.finalChallenges,
         worldProgress: user.worldProgress,
         certificates: user.certificates
       }
@@ -566,8 +584,11 @@ router.put('/:email/progress', requireSession, requireAccountOwner, async (req, 
     }
     const progressData = validation.clean;
 
-    const { worldProgress, certificates, worldCertificates, ...fields } = progressData;
+    const { worldProgress, certificates, worldCertificates, finalChallenges, ...fields } = progressData;
     for (const world of ['sql', 'python', 'java', 'frontend', 'cpp', 'backend']) {
+      for (const [key, value] of Object.entries(finalChallenges?.[world] || {})) {
+        fields['finalChallenges.' + world + '.' + key] = value;
+      }
       const progress = worldProgress?.[world + 'Progress'];
       for (const key of ['currentChapter', 'currentMissionIndex', 'completedChapters', 'completedMissions']) {
         if (progress?.[key] !== undefined) fields['worldProgress.' + world + 'Progress.' + key] = progress[key];

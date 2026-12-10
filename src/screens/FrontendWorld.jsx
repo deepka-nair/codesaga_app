@@ -8,6 +8,7 @@ import ChapterNavigation from '../components/ChapterNavigation';
 import GameButton from '../components/GameButton';
 import FrontendEditor from '../components/FrontendEditor';
 import ChapterCompletionModal from '../components/ChapterCompletionModal';
+import { finishedChapters } from '../utils/finalChallenge';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { FRONTEND_CURRICULUM, getFrontendChapterById } from '../data/frontendCurriculum';
 import frontendEngine from '../services/frontendEngine';
@@ -101,7 +102,7 @@ const FrontendWorld = () => {
         if (isGuest) {
           setShowGuestUnlockModal(true);
         } else {
-          completeChapter(activeChapterId, 3);
+          completeChapter(activeChapterId, 3, 'frontend');
           setShowCompletionModal(true);
         }
       }
@@ -133,7 +134,7 @@ const FrontendWorld = () => {
         if (isGuest) {
           setShowGuestUnlockModal(true);
         } else {
-          completeChapter(activeChapterId, 3);
+          completeChapter(activeChapterId, 3, 'frontend');
           setShowCompletionModal(true);
         }
       }
@@ -161,7 +162,7 @@ const FrontendWorld = () => {
         setShowGuestUnlockModal(true);
         return;
       }
-      completeChapter(activeChapterId, 3);
+      completeChapter(activeChapterId, 3, 'frontend');
       setShowCompletionModal(true);
     }
   };
@@ -191,7 +192,7 @@ const FrontendWorld = () => {
     }
   };
 
-  const feCompletedChapters = frontendProgress?.completedChapters || [];
+  const feCompletedChapters = finishedChapters(useStore.getState(), 'frontend');
 
   const userEmail = String(useStore.getState().user?.email || '').trim().toLowerCase();
   const isSpecial = userEmail === 'deepkanair8@gmail.com';
@@ -509,6 +510,8 @@ const FrontendWorld = () => {
               coinsEarned={150}
               stars={3}
               onContinue={handleModalContinue}
+              isWorldComplete={activeChapterId === 12}
+              worldId="frontend"
             />
           )}
 

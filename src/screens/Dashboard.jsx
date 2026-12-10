@@ -6,10 +6,12 @@ import GameButton from '../components/GameButton';
 import InactivityReminder from '../components/InactivityReminder';
 import audioManager from '../services/audioManager';
 import useStore from '../store/useStore';
+import { finalUnlocked, finishedChapters } from '../utils/finalChallenge';
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  const { logout, completedChapters, pythonProgress, javaProgress, frontendProgress, cppProgress, backendProgress, sqlProgress: storeSqlProgress } = useStore();
+  const state = useStore();
+  const { logout } = state;
 
   const handleLogout = () => {
     audioManager.playBack();
@@ -18,12 +20,12 @@ const Dashboard = () => {
   };
 
   const worlds = [
-    ['sql-detective', 'Database Detective City', 'SQL', 'Follow the evidence, query the city database, and solve cases.', 14, '#66e4d0', Database, storeSqlProgress, completedChapters],
-    ['python-valley', 'Python Valley', 'Python', 'Learn Python fundamentals and build a robot management system.', 12, '#9dde85', Terminal, pythonProgress],
-    ['java-kingdom', 'Java Kingdom', 'Java', 'Explore object-oriented programming and build a grade manager.', 12, '#ffcc77', Coffee, javaProgress],
-    ['web-creator', 'Web Creator City', 'Frontend', 'Build with HTML, CSS, and JavaScript, from first page to dashboard.', 12, '#8dcfff', Globe, frontendProgress],
-    ['cpp-arena', 'C++ Cyber Arena', 'C++', 'Work with pointers, classes, and the STL to build a player manager.', 12, '#c1aaff', Code2, cppProgress],
-    ['server-fortress', 'Server Fortress', 'Backend', 'Build APIs with Node.js, Express, databases, and authentication.', 12, '#ffaaa7', Server, backendProgress]
+    ['sql', 'sql-detective', 'Database Detective City', 'SQL', 'Follow the evidence, query the city database, and solve cases.', 14, '#66e4d0', Database],
+    ['python', 'python-valley', 'Python Valley', 'Python', 'Learn Python fundamentals and build a robot management system.', 12, '#9dde85', Terminal],
+    ['java', 'java-kingdom', 'Java Kingdom', 'Java', 'Explore object-oriented programming and build a grade manager.', 12, '#ffcc77', Coffee],
+    ['frontend', 'web-creator', 'Web Creator City', 'Frontend', 'Build with HTML, CSS, and JavaScript, from first page to dashboard.', 12, '#8dcfff', Globe],
+    ['cpp', 'cpp-arena', 'C++ Cyber Arena', 'C++', 'Work with pointers, classes, and the STL to build a player manager.', 12, '#c1aaff', Code2],
+    ['backend', 'server-fortress', 'Server Fortress', 'Backend', 'Build APIs with Node.js, Express, databases, and authentication.', 12, '#ffaaa7', Server]
   ];
 
   return (
@@ -47,9 +49,10 @@ const Dashboard = () => {
           <p>Learn to code by taking on missions in six programming worlds.</p>
         </div>
         <div className="world-dashboard__grid">
-          {worlds.map(([route, name, language, description, total, color, Icon, progress, chapters]) => {
-            const completed = chapters ?? progress?.completedChapters;
-            const count = Math.min(completed?.length ?? 0, total);
+          {worlds.map(([world, route, name, language, description, total, color, Icon]) => {
+            const progress = state[world + 'Progress'];
+            const count = finishedChapters(state, world).length;
+            const canOpenFinal = finalUnlocked(state, world);
             const started = count > 0 || progress?.currentMissionIndex > 0;
             return (
               <article key={route} className="world-card" style={{ '--world-accent': color }}>
@@ -68,13 +71,13 @@ const Dashboard = () => {
                   </div>
                   <GameButton
                     className="world-card__action"
-                    aria-label={(started ? 'Continue ' : 'Start ') + language}
+                    aria-label={(canOpenFinal ? 'Final case ' : started ? 'Continue ' : 'Start ') + language}
                     onClick={() => {
                       audioManager.playWorldSelected();
-                      navigate('/' + route + '/chapter/' + (progress?.currentChapter || 1));
+                      navigate(canOpenFinal ? '/final/' + world : '/' + route + '/chapter/' + (progress?.currentChapter || 1));
                     }}
                   >
-                    {started ? 'Continue' : 'Start learning'} <ArrowRight size={17} aria-hidden="true" />
+                    {canOpenFinal ? 'Final case' : started ? 'Continue' : 'Start learning'} <ArrowRight size={17} aria-hidden="true" />
                   </GameButton>
                 </div>
               </article>

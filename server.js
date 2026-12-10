@@ -6,7 +6,6 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 import userRoutes from './routes/users.js';
-import tutorRoutes from './routes/tutor.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -66,7 +65,6 @@ app.use(express.json());
 
 // API Routes
 app.use('/api/users', userRoutes);
-app.use('/api/tutor', tutorRoutes);
 
 // Health Check Endpoint
 app.get('/api/health', (req, res) => {

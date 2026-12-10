@@ -7,7 +7,6 @@ import ChapterCaseFile from '../components/ChapterCaseFile';
 import ChapterNavigation from '../components/ChapterNavigation';
 import GameButton from '../components/GameButton';
 import SqlEditor from '../components/SqlEditor';
-import AITutor from '../components/AITutor';
 import ChapterCompletionModal from '../components/ChapterCompletionModal';
 import { SQL_CURRICULUM, getChapterById } from '../data/sqlCurriculum';
 import sqlEngine, { compareResultSets } from '../services/sqlEngine';
@@ -45,7 +44,6 @@ const SqlWorld = () => {
   const [mcFeedback, setMcFeedback] = useState(null);
   const [isMissionSolved, setIsMissionSolved] = useState(false);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
-  const [learnerCode, setLearnerCode] = useState('');
 
   const currentMission = activeChapter.missions[activeMissionIndex] || activeChapter.missions[0];
 
@@ -63,7 +61,6 @@ const SqlWorld = () => {
     setSelectedOption(null);
     setMcFeedback(null);
     setIsMissionSolved(completedMissions.includes(currentMission.id));
-    setLearnerCode(currentMission.template || currentMission.buggyQuery || currentMission.buggyCode || '');
   }, [activeMissionIndex, activeChapterId, currentMission.id, completedMissions]);
 
   const handleSelectChapter = (chId) => {
@@ -532,7 +529,6 @@ const SqlWorld = () => {
                     initialCode={currentMission.template || currentMission.buggyQuery || currentMission.buggyCode || ''}
                     onExecuteResult={handleSqlResult}
                     hintList={currentMission.hints || []}
-                    onCodeChange={setLearnerCode}
                   />
 
                   {isMissionSolved && (
@@ -553,7 +549,6 @@ const SqlWorld = () => {
                   )}
                 </div>
               )}
-              {!isGuest && <AITutor subject="SQL" mission={currentMission} learnerCode={learnerCode} />}
               </section>
             </ChapterCaseFile>
 

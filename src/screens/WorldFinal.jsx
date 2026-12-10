@@ -5,7 +5,6 @@ import PixelPanel from '../components/PixelPanel';
 import { interviews, projects, interviewOptions, interviewScore } from '../data/worldFinals';
 import { WORLD_CERTIFICATES } from '../utils/worldCertificates';
 import { finalUnlocked } from '../utils/finalChallenge';
-import { publishCapstoneToGithub } from '../services/githubService';
 import useStore from '../store/useStore';
 
 const passScore = 7;
@@ -74,31 +73,29 @@ function FinalCase({ world, record, save }) {
 function Project({ world, record, save }) {
   const project = projects[world];
   const [tab, setTab] = useState('brief');
-  const [name, setName] = useState('codesaga-' + world + '-capstone');
-  const [token, setToken] = useState('');
-  const [isPrivate, setIsPrivate] = useState(true);
-  const [target, setTarget] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [repositoryUrl, setRepositoryUrl] = useState('');
+  const [copyStatus, setCopyStatus] = useState('');
   const [error, setError] = useState('');
   const source = record.source ?? project.starter;
   const edited = Boolean(source.trim() && source.trim() !== project.starter.trim());
 
-  async function publish(event) {
+  function saveRepository(event) {
     event.preventDefault();
-    if (!edited || loading || record.repository) return;
-    setLoading(true);
-    setError('');
+    if (!edited || record.repository) return;
+    const repository = repositoryUrl.trim().replace(/\/$/, '');
+    if (!/^https:\/\/github\.com\/[\w-]+\/[\w.-]+$/.test(repository)) {
+      setError('Enter the GitHub repository address, such as https://github.com/you/evidence-registry.');
+      return;
+    }
+    save({ repository });
+  }
+
+  async function copySource() {
     try {
-      const repository = await publishCapstoneToGithub({
-        token: token.trim(), name, title: project.title, filename: project.file, source,
-        isPrivate, target, onCreated: setTarget
-      });
-      save({ repository });
-      setToken('');
-    } catch (problem) {
-      setError(problem.message);
-    } finally {
-      setLoading(false);
+      await navigator.clipboard.writeText(source);
+      setCopyStatus('Source copied.');
+    } catch {
+      setCopyStatus('Select and copy your source in Build.');
     }
   }
 
@@ -136,21 +133,20 @@ function Project({ world, record, save }) {
     {tab === 'publish' && (record.repository ? (
       <a href={record.repository} target="_blank" rel="noreferrer">Open published project on GitHub ↗</a>
     ) : (
-      <form className="world-final__form" onSubmit={publish}>
-        {!edited && <p>Write your application in Build before publishing.</p>}
-        <label className="world-final__field">Repository name
-          <input required pattern="[A-Za-z0-9_.\-]+" maxLength={100} disabled={Boolean(target) || loading}
-            value={name} onChange={event => setName(event.target.value)} />
+      edited ? <form className="world-final__form" onSubmit={saveRepository}>
+        <p>Sign in on GitHub and create a repository with a README. Choose Add file → Create new file, paste your code into <strong>{project.file}</strong>, and commit.</p>
+        <div className="world-final__tabs">
+          <GameButton variant="secondary" onClick={copySource}>Copy source</GameButton>
+          <a href="https://github.com/new" target="_blank" rel="noopener noreferrer">Open GitHub ↗</a>
+        </div>
+        {copyStatus && <small role="status">{copyStatus}</small>}
+        <label className="world-final__field">GitHub repository URL
+          <input type="url" required maxLength={160} autoCapitalize="none" value={repositoryUrl}
+            onChange={event => { setRepositoryUrl(event.target.value); setError(''); }} />
         </label>
-        <label className="world-final__field">GitHub personal access token
-          <input type="password" required autoComplete="off" disabled={loading} value={token} onChange={event => setToken(event.target.value)} />
-        </label>
-        <label><input type="checkbox" checked={isPrivate} disabled={Boolean(target) || loading} onChange={event => setIsPrivate(event.target.checked)} /> Private repository</label>
-        {error && <p role="alert">{error} {target && <>Repository created. Retry to upload the source.</>}</p>}
-        <GameButton type="submit" variant="gold" disabled={!edited || loading || !token.trim()}>
-          {loading ? 'Publishing…' : target ? 'Retry source upload' : 'Publish to GitHub'}
-        </GameButton>
-      </form>
+        {error && <p role="alert">{error}</p>}
+        <GameButton type="submit" variant="gold">Save repository link</GameButton>
+      </form> : <p>Write your application in Build before publishing.</p>
     ))}
   </>;
 }

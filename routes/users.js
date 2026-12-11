@@ -331,6 +331,18 @@ const emailVerificationRequired = (res) => res.status(401).json({
   success: false, message: 'Verify your email with a new code before continuing.'
 });
 
+function emailJsSettings() {
+  const service_id = process.env.EMAILJS_SERVICE_ID || process.env.VITE_EMAILJS_SERVICE_ID;
+  const template_id = process.env.EMAILJS_TEMPLATE_ID || process.env.VITE_EMAILJS_TEMPLATE_ID;
+  const user_id = process.env.EMAILJS_PUBLIC_KEY || process.env.VITE_EMAILJS_PUBLIC_KEY;
+  if (!service_id || !template_id || !user_id) return null;
+  return { service_id, template_id, user_id, accessToken: process.env.EMAILJS_PRIVATE_KEY || undefined };
+}
+
+export function emailVerificationConfigured() {
+  return Boolean(emailJsSettings() || (process.env.RESEND_API_KEY && process.env.OTP_FROM_EMAIL));
+}
+
 router.post('/email-code', authRateLimiter, async (req, res) => {
   const email = normalizeEmail(req.body?.email);
   if (!validEmail(email)) return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
@@ -338,7 +350,7 @@ router.post('/email-code', authRateLimiter, async (req, res) => {
   if (previous && Date.now() - previous.sentAt < 30_000) {
     return res.status(429).json({ success: false, message: 'Wait 30 seconds before requesting another code.' });
   }
-  if (!process.env.RESEND_API_KEY || !process.env.OTP_FROM_EMAIL || mongoose.connection.readyState !== 1) {
+  if (!emailVerificationConfigured() || mongoose.connection.readyState !== 1) {
     return res.status(503).json({ success: false, message: 'Email verification is temporarily unavailable.' });
   }
 
@@ -346,7 +358,16 @@ router.post('/email-code', authRateLimiter, async (req, res) => {
   const request = { code, sentAt: Date.now(), expiresAt: Date.now() + EMAIL_CODE_TTL, attempts: 5 };
   verificationRequests.set(email, request);
   try {
-    const delivery = await fetch('https://api.resend.com/emails', {
+    const settings = emailJsSettings();
+    const delivery = settings ? await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(10_000),
+      body: JSON.stringify({
+        ...settings,
+        template_params: { email, to_email: email, otp: code }
+      })
+    }) : await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       signal: AbortSignal.timeout(10_000),

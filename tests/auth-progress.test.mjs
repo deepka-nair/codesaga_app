@@ -73,6 +73,14 @@ test('verified account signup, password reset, access control, and progress afte
   const actualFetch = globalThis.fetch;
   const emails = new Map();
   t.mock.method(globalThis, 'fetch', (url, options) => {
+    if (url === 'https://api.emailjs.com/api/v1.0/email/send') {
+      const { template_params, service_id } = JSON.parse(options.body);
+      assert.equal(service_id, 'test-service');
+      assert.equal(template_params.email, template_params.to_email);
+      assert.match(template_params.otp, /^\d{6}$/);
+      emails.set(template_params.email, template_params.otp);
+      return Promise.resolve(new Response('OK'));
+    }
     if (url === 'https://api.resend.com/emails') {
       const message = JSON.parse(options.body);
       emails.set(message.to[0], message.text.match(/\b\d{6}\b/)[0]);
@@ -108,7 +116,13 @@ test('verified account signup, password reset, access control, and progress afte
   assert.equal((await passwordPost('/', { email, password })).status, 401);
   assert.equal((await passwordPost('/set-password', { email, password })).status, 401);
   assert.equal((await request('/' + email)).status, 401);
+  process.env.EMAILJS_SERVICE_ID = 'test-service';
+  process.env.EMAILJS_TEMPLATE_ID = 'test-template';
+  process.env.EMAILJS_PUBLIC_KEY = 'test-key';
   assert.equal((await sendEmailOTP(email)).success, true);
+  delete process.env.EMAILJS_SERVICE_ID;
+  delete process.env.EMAILJS_TEMPLATE_ID;
+  delete process.env.EMAILJS_PUBLIC_KEY;
   assert.equal((await verifyEmailOTP(email, '000000')).success, false);
   const verified = await verifyEmailOTP(email, emails.get(email));
   assert.equal(verified.exists, false);

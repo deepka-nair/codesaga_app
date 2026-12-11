@@ -5,7 +5,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-import userRoutes from './routes/users.js';
+import userRoutes, { emailVerificationConfigured } from './routes/users.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -72,7 +72,7 @@ app.get('/api/health', (req, res) => {
     status: mongoose.connection.readyState === 1 ? 'ok' : 'degraded',
     message: 'CodeSaga Backend Server is running',
     mongodbConnected: mongoose.connection.readyState === 1,
-    emailVerificationConfigured: Boolean(process.env.RESEND_API_KEY && process.env.OTP_FROM_EMAIL),
+    emailVerificationConfigured: emailVerificationConfigured(),
     release: process.env.RENDER_GIT_COMMIT || undefined
   });
 });

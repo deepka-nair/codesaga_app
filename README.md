@@ -4,7 +4,9 @@
 
 The [web app](https://codesaga-app-1.onrender.com) uses the [Express API](https://codesaga-app-3.onrender.com/api/health) and MongoDB. For local development, set the variables documented in `.env.example` and run `npm run server` and `npm run dev` in separate terminals. Use Node.js 24 for the web build and API.
 
-On Render, set `VITE_API_BASE_URL` on the frontend service. Set `MONGODB_URI`, `SESSION_SECRET`, `RESEND_API_KEY`, and `OTP_FROM_EMAIL` on the backend service. Use a sender on a Resend-verified domain. Existing password sign-in works independently of email configuration. Account creation and password reset require working email delivery. The backend health endpoint reports the running commit, database connection, and whether email verification settings are present.
+On Render, set `VITE_API_BASE_URL` on the frontend service. Set `MONGODB_URI` and `SESSION_SECRET` on the backend service.
+
+For verification emails, configure `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID` and `EMAILJS_PUBLIC_KEY` on the backend. The server also accepts the original VITE-prefixed names for those three settings. Allow server requests in EmailJS and set `EMAILJS_PRIVATE_KEY` only on the backend if required. The template receives `email`, `to_email` and `otp`. When EmailJS settings are incomplete, the server can use `RESEND_API_KEY` and `OTP_FROM_EMAIL` with a verified Resend sender. The health endpoint reports configuration presence. Verify actual delivery with a registration or password reset request.
 
 Run `npm run build` and `node --test tests/auth-progress.test.mjs tests/guest-preview.test.mjs` before deploying. The authentication regression runs the Express routes and frontend store against isolated test doubles for MongoDB and email.
 

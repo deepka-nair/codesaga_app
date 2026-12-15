@@ -1,13 +1,15 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
+import MissionTutor from './MissionTutor';
 
-export default function ChapterCaseFile({ missionId, children }) {
+export default function ChapterCaseFile({ missionId, missionHint, children }) {
+  const tutor = <MissionTutor key={missionId} missionHint={missionHint} />;
   if (document.documentElement.dataset.layout !== 'app') {
-    return <div className="mission-layout__body chapter-case-file">{children}</div>;
+    return <div className="mission-layout__body chapter-case-file">{tutor}{children}</div>;
   }
-  return <MobileCaseFile key={missionId}>{children}</MobileCaseFile>;
+  return <MobileCaseFile key={missionId} tutor={tutor}>{children}</MobileCaseFile>;
 }
 
-function MobileCaseFile({ children }) {
+function MobileCaseFile({ children, tutor }) {
   const viewport = useRef(null);
   const [solving, setSolving] = useState(false);
   const panelId = useId();
@@ -40,7 +42,7 @@ function MobileCaseFile({ children }) {
         <div hidden={!solving}>{solver}</div>
       </div>
       <div className="chapter-flow__controls">
-        <span>{solving ? '2 of 2 · Solve' : '1 of 2 · Briefing'}</span>
+        {tutor}
         <button type="button" aria-controls={panelId} onClick={() => setSolving(!solving)}>
           {solving ? '‹ Back to briefing' : 'Solve case ›'}
         </button>

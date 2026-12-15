@@ -875,3 +875,42 @@ button {
   font-size: 1rem;
 }
 .world-final__field textarea { resize: vertical; }
+
+.tutor-trigger, .hint-tutor button {
+  border: 1px solid #678b89;
+  border-radius: 6px;
+  background: #122b30;
+  color: #e7fffa;
+  padding: 8px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.chapter-case-file > .tutor-trigger { margin-bottom: 10px; }
+.hint-tutor {
+  box-sizing: border-box;
+  width: min(430px, calc(100vw - 28px));
+  max-height: min(520px, 90dvh);
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid #678b89;
+  border-radius: 10px;
+  background: #0e2027;
+  color: #ecf5f4;
+}
+.hint-tutor::backdrop { background: rgb(4 11 16 / 78%); }
+.hint-tutor header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hint-tutor h2 { margin: 0; color: #ffdda0; font: 700 1.1rem var(--font-body); }
+.hint-tutor form { display: grid; gap: 8px; margin-top: 14px; }
+.hint-tutor label, .hint-tutor p { font: .95rem/1.4 var(--font-body); }
+.hint-tutor input {
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #678b89;
+  border-radius: 6px;
+  background: #08171d;
+  color: inherit;
+  font: 16px var(--font-body);
+}
+.hint-tutor button:disabled { opacity: .5; cursor: default; }
+.hint-tutor p { margin: 12px 0 0; }
+.hint-tutor strong { color: #8ce9db; }

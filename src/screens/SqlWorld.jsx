@@ -410,7 +410,7 @@ const SqlWorld = () => {
 
           {/* Mission Card Header */}
           <PixelPanel style={{ borderTop: `4px solid ${activeChapter.color}` }}>
-            <ChapterCaseFile missionId={currentMission.id}>
+            <ChapterCaseFile missionId={currentMission.id} missionHint={currentMission.hints?.[0]}>
               <section className="chapter-case-file__briefing">
             <div className="chapter-case-file__heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div>

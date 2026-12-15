@@ -341,7 +341,7 @@ const BackendWorld = () => {
           {/* Main Gameplay Layout */}
           <div className="mission-layout__content">
             <PixelPanel style={{ backgroundColor: '#173536', borderColor: '#234a4b', borderTop: `4px solid ${activeChapter.color}` }}>
-              <ChapterCaseFile missionId={currentMission.id}>
+              <ChapterCaseFile missionId={currentMission.id} missionHint={currentMission.hints?.[0]}>
                 <section className="chapter-case-file__briefing">
               {/* Mission Card Header */}
               <div className="chapter-case-file__heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>

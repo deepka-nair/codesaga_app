@@ -733,7 +733,7 @@ button {
   color: #b4c7d6;
   font: 650 .75rem/1.2 var(--font-body);
 }
-[data-layout="app"] .chapter-flow__controls button {
+[data-layout="app"] .chapter-flow__controls > button {
   min-height: 36px;
   padding: 4px 10px;
   border-radius: 7px;
@@ -914,3 +914,11 @@ button {
 .hint-tutor button:disabled { opacity: .5; cursor: default; }
 .hint-tutor p { margin: 12px 0 0; }
 .hint-tutor strong { color: #8ce9db; }
+
+.chapter-assistance { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.chapter-flow__controls .chapter-assistance { margin: 0; }
+.chapter-flow__controls > button { flex-shrink: 0; }
+.chapter-assistance button { font-size: .78rem; }
+.world-practice__options { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.world-practice pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #08171d; padding: 10px; }
+.hint-tutor .tutor-answer { white-space: pre-wrap; overflow-wrap: anywhere; }

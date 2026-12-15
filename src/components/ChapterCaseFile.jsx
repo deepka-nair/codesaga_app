@@ -1,8 +1,12 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import MissionTutor from './MissionTutor';
+import WorldPractice from './WorldPractice';
 
-export default function ChapterCaseFile({ missionId, missionHint, children }) {
-  const tutor = <MissionTutor key={missionId} missionHint={missionHint} />;
+export default function ChapterCaseFile({ world, missionId, missionTitle, missionHint, children }) {
+  const tutor = <div className="chapter-assistance">
+    <WorldPractice key={world} world={world} />
+    <MissionTutor key={missionId} world={world} missionTitle={missionTitle} missionHint={missionHint} />
+  </div>;
   if (document.documentElement.dataset.layout !== 'app') {
     return <div className="mission-layout__body chapter-case-file">{tutor}{children}</div>;
   }

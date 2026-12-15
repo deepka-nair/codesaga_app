@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import User from '../models/User.js';
+import { askLlama } from './llamaTutor.js';
 
 const router = express.Router();
 const developerEmails = new Set(['deepkav5008.sse@saveetha.com', 'deepkanair8@gmail.com']);
@@ -342,6 +343,8 @@ function emailJsSettings() {
 export function emailVerificationConfigured() {
   return Boolean(emailJsSettings() || (process.env.RESEND_API_KEY && process.env.OTP_FROM_EMAIL));
 }
+
+router.post('/tutor', requireSession, askLlama);
 
 router.post('/email-code', authRateLimiter, async (req, res) => {
   const email = normalizeEmail(req.body?.email);

@@ -1,16 +1,23 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import MissionTutor from './MissionTutor';
 import WorldDifficulty from './WorldDifficulty';
+import useStore from '../store/useStore';
 
 export default function ChapterCaseFile({ world, missionId, missionTitle, missionHint, children }) {
+  const difficulty = useStore(state => state.worldDifficulties[world]);
+  const planDifficulty = useStore(state => state.worldPlans[world]?.difficulty);
+  // Changing difficulty replaces the assignment in Zustand. Remount the
+  // case body so any solver-local state cannot keep displaying the previous
+  // level's question or answer choices.
+  const assignmentKey = `${world}:${missionId}:${planDifficulty || difficulty || 'default'}`;
   const tutor = <div className="chapter-assistance">
     <WorldDifficulty key={world} world={world} />
     <MissionTutor key={missionId} world={world} missionTitle={missionTitle} missionHint={missionHint} />
   </div>;
   if (document.documentElement.dataset.layout !== 'app') {
-    return <div className="mission-layout__body chapter-case-file">{tutor}{children}</div>;
+    return <div key={assignmentKey} className="mission-layout__body chapter-case-file">{tutor}{children}</div>;
   }
-  return <MobileCaseFile key={missionId} tutor={tutor}>{children}</MobileCaseFile>;
+  return <MobileCaseFile key={assignmentKey} tutor={tutor}>{children}</MobileCaseFile>;
 }
 
 function MobileCaseFile({ children, tutor }) {

@@ -21,7 +21,10 @@ export default function WorldDifficulty({ world }) {
   const [pending, setPending] = useState(!guest && !plan);
   const [error, setError] = useState('');
   const [retryLevel, setRetryLevel] = useState(undefined);
-  const ready = guest ? Boolean(difficulty) : Boolean(plan);
+  // A signed-in user can have the saved level in the profile before the
+  // full question plan has finished loading. Keep the switch visible in
+  // that state too, otherwise the web UI looks stuck on the old level.
+  const ready = guest ? Boolean(difficulty) : Boolean(plan || difficulty);
 
   useEffect(() => {
     if (ready) dialog.current.close();

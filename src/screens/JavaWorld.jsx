@@ -4,6 +4,7 @@ import CharacterTalk from '../components/CharacterTalk';
 import GameHUD from '../components/GameHUD';
 import PixelPanel from '../components/PixelPanel';
 import ChapterCaseFile from '../components/ChapterCaseFile';
+import useChapterMission from '../utils/useChapterMission';
 import ChapterNavigation from '../components/ChapterNavigation';
 import GameButton from '../components/GameButton';
 import JavaEditor from '../components/JavaEditor';
@@ -48,7 +49,7 @@ const JavaWorld = () => {
   const [showCompletionModal, setShowCompletionModal] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
 
-  const currentMission = activeChapter.missions[activeMissionIndex] || activeChapter.missions[0];
+  const currentMission = useChapterMission('java', activeChapter, activeMissionIndex);
 
   useEffect(() => {
     if (routeChapterId) {
@@ -396,6 +397,7 @@ const JavaWorld = () => {
                 </section>
                 <section className="chapter-case-file__solve">
                 <h4 className="chapter-case-file__solve-title">Solve the case</h4>
+                {currentMission.example && <pre className="mission-example"><code>{currentMission.example}</code></pre>}
                   {/* Interactive Mission Solver */}
               {['multiple_choice', 'code_matching', 'predict_output'].includes(currentMission.type) ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>

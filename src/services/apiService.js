@@ -201,7 +201,7 @@ export const worldProgressKeys = ['sqlProgress', 'pythonProgress', 'javaProgress
 
 function progressPayload(state) {
   const values = ['xp', 'level', 'coins', 'streak', 'character', 'completedMissions', 'completedChapters',
-    'unlockedChapters', 'currentWorld', 'earnedAchievements', 'finalChallenges'];
+    'unlockedChapters', 'currentWorld', 'earnedAchievements', 'finalChallenges', 'worldDifficulties'];
   const payload = Object.fromEntries(values.map(key => [key, state[key]]));
   payload.worldProgress = {
     ...state.worldProgress,

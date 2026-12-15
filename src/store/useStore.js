@@ -102,6 +102,7 @@ const useStore = create(
       certificateIssuedAt: '',
       worldCertificates: {},
       finalChallenges: {},
+      worldDifficulties: {},
       githubConnected: false,
       githubProfile: null,
       githubStatus: 'NOT_CONNECTED',
@@ -371,6 +372,7 @@ const useStore = create(
           certificateIssuedAt: mergedProgress.certificateIssuedAt || mergedProgress.certificate_issued_at || '',
           worldCertificates: mergedProgress.worldCertificates || mergedProgress.world_certificates || {},
           finalChallenges: mergedProgress.finalChallenges || {},
+          worldDifficulties: { ...localState.worldDifficulties, ...cloud.worldDifficulties },
           sqlProgress: mergedProgress.sqlProgress ?? { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
           pythonProgress: mergedProgress.pythonProgress ?? { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
           javaProgress: mergedProgress.javaProgress ?? { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
@@ -409,6 +411,7 @@ const useStore = create(
           unlockedChapters: [1],
           chapterStars: {},
           earnedAchievements: [],
+          worldDifficulties: {},
           sqlProgress: { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
           pythonProgress: { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
           javaProgress: { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
@@ -523,6 +526,15 @@ const useStore = create(
         }
 
         return newState;
+      }),
+
+      selectWorldDifficulty: (world, level) => set(state => {
+        if (state.worldDifficulties[world]) return state;
+        const worldDifficulties = { ...state.worldDifficulties, [world]: level };
+        if (state.user && !state.isGuest) {
+          debouncedSaveProgress(state.user.email, { ...state, worldDifficulties });
+        }
+        return { worldDifficulties };
       }),
 
       saveFinalChallenge: (world, updates) => set(state => {

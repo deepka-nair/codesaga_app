@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import User from '../models/User.js';
 import { askLlama, claimTutorJob, finishTutorJob } from './llamaTutor.js';
+import { difficulties, worldNames } from '../src/services/worldPractice.js';
 
 const router = express.Router();
 const developerEmails = new Set(['deepkav5008.sse@saveetha.com', 'deepkanair8@gmail.com']);
@@ -178,6 +179,11 @@ const validateProgressInput = (data) => {
     return { valid: false, message: 'Invalid progress data format.' };
   }
   const clean = {};
+  if (data.worldDifficulties && typeof data.worldDifficulties === 'object') {
+    clean.worldDifficulties = Object.fromEntries(Object.keys(worldNames)
+      .filter(world => difficulties.includes(data.worldDifficulties[world]))
+      .map(world => [world, data.worldDifficulties[world]]));
+  }
   if (data.finalChallenges && typeof data.finalChallenges === 'object') {
     clean.finalChallenges = {};
     for (const world of ['sql', 'python', 'java', 'frontend', 'cpp', 'backend']) {
@@ -576,6 +582,7 @@ router.get('/:email/progress', requireSession, requireAccountOwner, async (req, 
         currentWorld: user.currentWorld,
         earnedAchievements: user.earnedAchievements,
         finalChallenges: user.finalChallenges,
+        worldDifficulties: user.worldDifficulties,
         worldProgress: user.worldProgress,
         certificates: user.certificates
       }
@@ -610,8 +617,9 @@ router.put('/:email/progress', requireSession, requireAccountOwner, async (req, 
     }
     const progressData = validation.clean;
 
-    const { worldProgress, certificates, worldCertificates, finalChallenges, ...fields } = progressData;
+    const { worldProgress, certificates, worldCertificates, finalChallenges, worldDifficulties, ...fields } = progressData;
     for (const world of ['sql', 'python', 'java', 'frontend', 'cpp', 'backend']) {
+      if (worldDifficulties?.[world]) fields['worldDifficulties.' + world] = worldDifficulties[world];
       for (const [key, value] of Object.entries(finalChallenges?.[world] || {})) {
         fields['finalChallenges.' + world + '.' + key] = value;
       }

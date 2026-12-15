@@ -10,7 +10,7 @@ const request = (path, options = {}) => fetch(new URL(path, base), { method:'POS
 let connected = false;
 for (;;) {
   try {
-    const response = await request('next');
+    const response = await request('next', {body:JSON.stringify({wait:true})});
     if (![200,204].includes(response.status)) throw new Error('Render worker endpoint HTTP ' + response.status);
     if (!connected) { console.log('Connected to CodeSaga tutor queue'); connected = true; }
     if (response.status === 200) {
@@ -22,14 +22,32 @@ for (;;) {
           body:JSON.stringify(payload), signal:AbortSignal.timeout(30000)
         });
         if (!modelResponse.ok) throw new Error('Local Ollama HTTP ' + modelResponse.status);
-        answer = (await modelResponse.json()).message?.content || '';
+        if (payload.stream) {
+          const decoder = new TextDecoder();
+          let buffer = '';
+          let lastUpdate = 0;
+          for await (const chunk of modelResponse.body) {
+            buffer += decoder.decode(chunk, { stream: true });
+            const records = buffer.split('\n');
+            buffer = records.pop();
+            for (const record of records) {
+              if (record.trim()) answer += JSON.parse(record).message?.content || '';
+            }
+            if (answer.trim() && Date.now() - lastUpdate >= 350) {
+              await request(encodeURIComponent(id)+'/result', {body:JSON.stringify({answer,partial:true})});
+              lastUpdate = Date.now();
+            }
+          }
+        } else {
+          answer = (await modelResponse.json()).message?.content || '';
+        }
       } catch (error) {
         console.error(error.message);
       }
       await request(encodeURIComponent(id)+'/result', {body:JSON.stringify({answer})});
       if (answer) console.log('Returned Llama answer');
     }
-    await wait(3000);
+    await wait(250);
   } catch (error) {
     if (connected || error.message.includes('HTTP')) console.error(error.message);
     connected = false;

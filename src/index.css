@@ -922,3 +922,22 @@ button {
 .world-practice__options { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
 .world-practice pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #08171d; padding: 10px; }
 .hint-tutor .tutor-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.hint-tutor { inset: 0; margin: auto; }
+.world-difficulty { width: min(660px, calc(100vw - 28px)); padding: clamp(18px, 4vw, 34px); border-color: #f0c879; }
+.world-difficulty h2 { font-size: clamp(1.4rem, 4vw, 2.2rem); }
+.world-difficulty .world-difficulty__world { margin-top: 0; margin-bottom: 5px; color: #8ce9db; }
+.world-difficulty__options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 10px; margin-top: 18px; }
+.world-difficulty__options button { text-align: left; padding: 14px; }
+.world-difficulty__options span { display: block; margin-top: 5px; line-height: 1.3; }
+.world-difficulty-label { align-self: center; color: #ffdda0; font: 700 .78rem var(--font-body); }
+.mission-example { white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px; color: #e7fffa; background: #08171d; border-radius: 6px; }
+.tutor-chat { width: min(680px, calc(100vw - 20px)); height: min(620px, 87dvh); max-height: 87dvh; }
+.tutor-chat[open] { display: flex; flex-direction: column; }
+.tutor-chat__transcript { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 4px; }
+.tutor-chat form { flex: 0 0 auto; }
+.tutor-chat textarea { color: inherit; background: #08171d; border: 1px solid #678b89; border-radius: 6px; padding: 8px; resize: vertical; max-height: 18vh; font: 16px var(--font-body); }
+.tutor-turn { background: #132f35; margin-top: 10px; padding: 10px 12px; border-radius: 9px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.tutor-turn--user { background: #193d48; margin-left: 22px; }
+.tutor-turn pre { background: #071e24; border-radius: 5px; padding: 8px; overflow-x: auto; white-space: pre; }
+.tutor-turn > strong { display: block; margin-bottom: 4px; }

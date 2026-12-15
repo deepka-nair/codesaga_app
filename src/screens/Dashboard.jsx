@@ -14,6 +14,7 @@ import { JAVA_CURRICULUM } from '../data/javaCurriculum';
 import { FRONTEND_CURRICULUM } from '../data/frontendCurriculum';
 import { CPP_CURRICULUM } from '../data/cppCurriculum';
 import { BACKEND_CURRICULUM } from '../data/backendCurriculum';
+import { assignChapterMission } from '../services/worldPractice';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -35,6 +36,20 @@ const Dashboard = () => {
     ['cpp', 'cpp-arena', 'C++ Cyber Arena', 'C++', 'Work with pointers, classes, and the STL to build a player manager.', 12, '#c1aaff', Code2, CPP_CURRICULUM],
     ['backend', 'server-fortress', 'Server Fortress', 'Backend', 'Build APIs with Node.js, Express, databases, and authentication.', 12, '#ffaaa7', Server, BACKEND_CURRICULUM]
   ];
+
+  function personalizedOfflineCurriculum(world, curriculum) {
+    const difficulty = state.worldDifficulties?.[world] || 'Beginner';
+    const account = state.user?.id || state.user?.email || 'offline-learner';
+    const savedQuestions = state.worldPlans?.[world]?.questions || {};
+    return curriculum.map(chapter => ({
+      ...chapter,
+      missions: chapter.missions.map(mission => {
+        const saved = savedQuestions[mission.id];
+        if (saved) return { ...mission, ...saved, conceptExplanation: undefined };
+        return assignChapterMission(world, difficulty, account, mission, chapter.id);
+      })
+    }));
+  }
 
   return (
     <main className="world-dashboard">
@@ -94,7 +109,7 @@ const Dashboard = () => {
                     onClick={() => {
                       const next = downloads[world]
                         ? removeOfflineWorld(world)
-                        : saveOfflineWorld(world, name, curriculum);
+                        : saveOfflineWorld(world, name, personalizedOfflineCurriculum(world, curriculum));
                       setDownloads(next);
                     }}>
                     {downloads[world] ? '✓ Downloaded' : '⬇ Download world'}

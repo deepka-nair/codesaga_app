@@ -38,13 +38,7 @@ export default function OfflineLibrary() {
                     <article key={chapter.id} className="offline-library__chapter">
                       <h2>Chapter {chapter.id}: {chapter.title}</h2>
                       {chapter.description && <p>{chapter.description}</p>}
-                      {chapter.missions.map(mission => (
-                        <div key={mission.id} className="offline-library__mission">
-                          <strong>{mission.title}</strong>
-                          <span>{mission.story}</span>
-                          {mission.example && <pre>{mission.example}</pre>}
-                        </div>
-                      ))}
+                      {chapter.missions.map(mission => <OfflineMission key={mission.id} mission={mission} />)}
                     </article>
                   ))}
                 </div>
@@ -54,5 +48,44 @@ export default function OfflineLibrary() {
         </div>
       )}
     </main>
+  );
+}
+
+function OfflineMission({ mission }) {
+  const [selected, setSelected] = useState(null);
+  const [result, setResult] = useState(null);
+  const options = Array.isArray(mission.options) ? mission.options : [];
+
+  function optionText(option) {
+    if (typeof option === 'string') return option;
+    return option?.text || String(option ?? '');
+  }
+
+  function submit() {
+    if (selected === null || !options.length) return;
+    setResult(selected === mission.answerIndex ? 'correct' : 'wrong');
+  }
+
+  return (
+    <div className="offline-library__mission">
+      <strong>{mission.title}</strong>
+      <span>{mission.story}</span>
+      {mission.example && <pre>{mission.example}</pre>}
+      {options.length > 0 && (
+        <div className="offline-library__mcq" aria-label="Offline multiple choice question">
+          {options.map((option, index) => (
+            <button key={index} type="button"
+              className={selected === index ? 'offline-library__option offline-library__option--selected' : 'offline-library__option'}
+              onClick={() => { setSelected(index); setResult(null); }}>
+              <b>{String.fromCharCode(65 + index)}.</b> {optionText(option)}
+            </button>
+          ))}
+          <button type="button" className="offline-library__submit" disabled={selected === null} onClick={submit}>
+            {result === 'correct' ? '✓ Correct' : 'Check answer'}
+          </button>
+          {result === 'wrong' && <span className="offline-library__wrong">Not quite. Try another option.</span>}
+        </div>
+      )}
+    </div>
   );
 }

@@ -149,6 +149,12 @@ button {
 .offline-library__mission strong { color: var(--accent-gold); }
 .offline-library__mission span { color: #d2dfdc; }
 .offline-library__mission pre { margin: 3px 0 0; padding: 8px; overflow: auto; color: #66e4d0; background: #061015; border-radius: 4px; font-size: .72rem; }
+.offline-library__mcq { display: grid; gap: 5px; margin-top: 7px; }
+.offline-library__option { padding: 7px 9px; border: 1px solid #214346; border-radius: 5px; color: #d2dfdc; background: #102626; font: inherit; font-size: .76rem; text-align: left; cursor: pointer; }
+.offline-library__option:hover, .offline-library__option--selected { border-color: var(--accent-teal); color: #fff; background: #173536; }
+.offline-library__submit { justify-self: start; padding: 6px 10px; border: 0; border-radius: 5px; color: #081318; background: var(--accent-gold); font: inherit; font-size: .72rem; cursor: pointer; }
+.offline-library__submit:disabled { opacity: .45; cursor: not-allowed; }
+.offline-library__wrong { color: #ffaaa7; font-size: .72rem; }
 .offline-library__empty { max-width: 500px; margin: 80px auto; padding: 28px; border: 1px solid var(--panel-border); border-radius: 10px; background: #0e2526; text-align: center; }
 .offline-library__empty span { font-size: 2rem; }
 .offline-library__empty h2 { color: var(--accent-gold); }

@@ -108,14 +108,14 @@ function hash(seed) {
   return state >>> 0;
 }
 
-export function assignChapterMission(world, difficulty, account, mission, chapter) {
+export function assignChapterMission(world, difficulty, account, mission, chapter, caseValue) {
   if (!account || !mission?.options?.length) return mission;
   const seed = hash(world + '/' + mission.id + '/' + account + '/' + difficulty);
   const bank = seed % 2 ? renderers : alternateExamples;
   const level = difficulties.indexOf(difficulty);
   const render = bank[world]?.[level];
   if (!render) return mission;
-  const a = 10 + seed % 100000;
+  const a = caseValue ?? 10 + seed % 100000;
   const b = 2 + Math.floor(seed / 100000) % 6;
   const [example, answer, explanation] = chapterExample(world, chapter, level, a, b) || render(a, b);
   const variants = [answer, answer + 1, answer + b + 1, answer - 1];
@@ -132,5 +132,24 @@ export function assignChapterMission(world, difficulty, account, mission, chapte
     answerIndex,
     hints: [explanation]
   };
+}
+
+export function buildWorldPlan(world, difficulty, number, chapters) {
+  if (!Number.isInteger(number) || number < 1 || number > 1_000_000) {
+    throw new Error('World assignment counter is out of range.');
+  }
+  const questions = {};
+  let slot = 0;
+  for (const chapter of chapters) {
+    for (const mission of chapter.missions) {
+      if (!mission.options?.length) continue;
+      if (slot >= 256) throw new Error('World has too many MCQ missions for this assignment version.');
+      const caseValue = 1_000_000 + number * 256 + slot++;
+      const { type, title, story, example, options, answerIndex, hints } =
+        assignChapterMission(world, difficulty, String(number), mission, chapter.id, caseValue);
+      questions[mission.id] = { type, title, story, example, options, answerIndex, hints };
+    }
+  }
+  return { difficulty, questions };
 }
 

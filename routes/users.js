@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import User from '../models/User.js';
 import { askLlama, claimTutorJob, finishTutorJob } from './llamaTutor.js';
-import { difficulties, worldNames } from '../src/services/worldPractice.js';
+import { getOrAssignWorldPlan } from './worldAssignments.js';
 
 const router = express.Router();
 const developerEmails = new Set(['deepkav5008.sse@saveetha.com', 'deepkanair8@gmail.com']);
@@ -94,7 +94,7 @@ export async function requireSession(req, res, next) {
     return res.status(503).json({ success: false, message: 'Database temporarily unavailable.' });
   }
   const user = await User.findOne({ email: token.email, userId: token.userId })
-    .select('email role sessionVersion').lean();
+    .select('email role sessionVersion worldDifficulties').lean();
   if (!user || (user.sessionVersion || 0) !== token.version) {
     return res.status(401).json({ success: false, message: 'Please sign in again.' });
   }
@@ -179,11 +179,6 @@ const validateProgressInput = (data) => {
     return { valid: false, message: 'Invalid progress data format.' };
   }
   const clean = {};
-  if (data.worldDifficulties && typeof data.worldDifficulties === 'object') {
-    clean.worldDifficulties = Object.fromEntries(Object.keys(worldNames)
-      .filter(world => difficulties.includes(data.worldDifficulties[world]))
-      .map(world => [world, data.worldDifficulties[world]]));
-  }
   if (data.finalChallenges && typeof data.finalChallenges === 'object') {
     clean.finalChallenges = {};
     for (const world of ['sql', 'python', 'java', 'frontend', 'cpp', 'backend']) {
@@ -350,6 +345,7 @@ export function emailVerificationConfigured() {
   return Boolean(emailJsSettings() || (process.env.RESEND_API_KEY && process.env.OTP_FROM_EMAIL));
 }
 
+router.post('/:email/world-plan/:world', requireSession, requireAccountOwner, getOrAssignWorldPlan);
 router.post('/tutor', requireSession, askLlama);
 router.post('/tutor-worker/next', claimTutorJob);
 router.post('/tutor-worker/:id/result', finishTutorJob);
@@ -617,9 +613,8 @@ router.put('/:email/progress', requireSession, requireAccountOwner, async (req, 
     }
     const progressData = validation.clean;
 
-    const { worldProgress, certificates, worldCertificates, finalChallenges, worldDifficulties, ...fields } = progressData;
+    const { worldProgress, certificates, worldCertificates, finalChallenges, ...fields } = progressData;
     for (const world of ['sql', 'python', 'java', 'frontend', 'cpp', 'backend']) {
-      if (worldDifficulties?.[world]) fields['worldDifficulties.' + world] = worldDifficulties[world];
       for (const [key, value] of Object.entries(finalChallenges?.[world] || {})) {
         fields['finalChallenges.' + world + '.' + key] = value;
       }

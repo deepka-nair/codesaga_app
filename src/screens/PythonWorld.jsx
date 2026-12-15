@@ -63,7 +63,7 @@ const PythonWorld = () => {
     setMcFeedback(null);
     setIsMissionSolved(completedMissions.includes(currentMission.id));
     updatePythonProgress(activeChapterId, activeMissionIndex);
-  }, [activeMissionIndex, activeChapterId, currentMission.id, completedMissions]);
+  }, [activeMissionIndex, activeChapterId, currentMission.id, currentMission.example, completedMissions]);
 
   const handleSelectChapter = (chId) => {
     if ((isGuest && chId > 1) || (!isDev && chId > 1 && !pyCompletedChapters.includes(chId - 1))) {

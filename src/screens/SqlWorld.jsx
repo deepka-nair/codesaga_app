@@ -62,7 +62,7 @@ const SqlWorld = () => {
     setSelectedOption(null);
     setMcFeedback(null);
     setIsMissionSolved(completedMissions.includes(currentMission.id));
-  }, [activeMissionIndex, activeChapterId, currentMission.id, completedMissions]);
+  }, [activeMissionIndex, activeChapterId, currentMission.id, currentMission.example, completedMissions]);
 
   const handleSelectChapter = (chId) => {
     const userEmail = String(useStore.getState().user?.email || '').trim().toLowerCase();

@@ -103,6 +103,7 @@ const useStore = create(
       worldCertificates: {},
       finalChallenges: {},
       worldDifficulties: {},
+      worldPlans: {},
       githubConnected: false,
       githubProfile: null,
       githubStatus: 'NOT_CONNECTED',
@@ -372,7 +373,8 @@ const useStore = create(
           certificateIssuedAt: mergedProgress.certificateIssuedAt || mergedProgress.certificate_issued_at || '',
           worldCertificates: mergedProgress.worldCertificates || mergedProgress.world_certificates || {},
           finalChallenges: mergedProgress.finalChallenges || {},
-          worldDifficulties: { ...localState.worldDifficulties, ...cloud.worldDifficulties },
+          worldDifficulties: { ...(get().user?.email === emailKey ? get().worldDifficulties : {}), ...localState.worldDifficulties, ...cloud.worldDifficulties },
+          worldPlans: get().user?.email === emailKey ? get().worldPlans : {},
           sqlProgress: mergedProgress.sqlProgress ?? { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
           pythonProgress: mergedProgress.pythonProgress ?? { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
           javaProgress: mergedProgress.javaProgress ?? { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
@@ -412,6 +414,7 @@ const useStore = create(
           chapterStars: {},
           earnedAchievements: [],
           worldDifficulties: {},
+          worldPlans: {},
           sqlProgress: { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
           pythonProgress: { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
           javaProgress: { currentChapter: 1, currentMissionIndex: 0, completedChapters: [], completedMissions: [] },
@@ -529,12 +532,16 @@ const useStore = create(
       }),
 
       selectWorldDifficulty: (world, level) => set(state => {
-        if (state.worldDifficulties[world]) return state;
-        const worldDifficulties = { ...state.worldDifficulties, [world]: level };
-        if (state.user && !state.isGuest) {
-          debouncedSaveProgress(state.user.email, { ...state, worldDifficulties });
-        }
-        return { worldDifficulties };
+        if (!state.isGuest || state.worldDifficulties[world] === level) return state;
+        return { worldDifficulties: { ...state.worldDifficulties, [world]: level } };
+      }),
+
+      saveWorldPlan: (email, world, plan) => set(state => {
+        if (state.user?.email !== email || state.isGuest) return state;
+        return {
+          worldPlans: { ...state.worldPlans, [world]: plan },
+          worldDifficulties: { ...state.worldDifficulties, [world]: plan.difficulty }
+        };
       }),
 
       saveFinalChallenge: (world, updates) => set(state => {

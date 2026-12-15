@@ -63,7 +63,7 @@ const CppWorld = () => {
     setMcFeedback(null);
     setIsMissionSolved(completedMissions.includes(currentMission.id));
     updateCppProgress(activeChapterId, activeMissionIndex);
-  }, [activeMissionIndex, activeChapterId, currentMission.id, completedMissions]);
+  }, [activeMissionIndex, activeChapterId, currentMission.id, currentMission.example, completedMissions]);
 
   const handleSelectChapter = (chId) => {
     if ((isGuest && chId > 1) || (!isDev && chId > 1 && !cppCompletedChapters.includes(chId - 1))) {

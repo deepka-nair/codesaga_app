@@ -941,3 +941,4 @@ button {
 .tutor-turn--user { background: #193d48; margin-left: 22px; }
 .tutor-turn pre { background: #071e24; border-radius: 5px; padding: 8px; overflow-x: auto; white-space: pre; }
 .tutor-turn > strong { display: block; margin-bottom: 4px; }
+.world-difficulty__close { margin-top: 12px; }

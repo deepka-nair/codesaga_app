@@ -199,9 +199,23 @@ export async function getUserProgressFromApi(email) {
  */
 export const worldProgressKeys = ['sqlProgress', 'pythonProgress', 'javaProgress', 'frontendProgress', 'cppProgress', 'backendProgress'];
 
+export async function requestWorldPlan(email, world, difficulty) {
+  const response = await fetchWithRetry(
+    API_BASE_URL + '/api/users/' + encodeURIComponent(email) + '/world-plan/' + encodeURIComponent(world),
+    {
+      method: 'POST',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ difficulty })
+    }
+  );
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.message || 'Could not load your saved questions.');
+  return result.plan;
+}
+
 function progressPayload(state) {
   const values = ['xp', 'level', 'coins', 'streak', 'character', 'completedMissions', 'completedChapters',
-    'unlockedChapters', 'currentWorld', 'earnedAchievements', 'finalChallenges', 'worldDifficulties'];
+    'unlockedChapters', 'currentWorld', 'earnedAchievements', 'finalChallenges'];
   const payload = Object.fromEntries(values.map(key => [key, state[key]]));
   payload.worldProgress = {
     ...state.worldProgress,

@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import User from '../models/User.js';
-import { askLlama } from './llamaTutor.js';
+import { askLlama, claimTutorJob, finishTutorJob } from './llamaTutor.js';
 
 const router = express.Router();
 const developerEmails = new Set(['deepkav5008.sse@saveetha.com', 'deepkanair8@gmail.com']);
@@ -345,6 +345,8 @@ export function emailVerificationConfigured() {
 }
 
 router.post('/tutor', requireSession, askLlama);
+router.post('/tutor-worker/next', claimTutorJob);
+router.post('/tutor-worker/:id/result', finishTutorJob);
 
 router.post('/email-code', authRateLimiter, async (req, res) => {
   const email = normalizeEmail(req.body?.email);

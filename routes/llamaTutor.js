@@ -1,8 +1,55 @@
 import { difficulties } from '../src/services/worldPractice.js';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 
 const worlds = new Set(['sql', 'python', 'java', 'frontend', 'cpp', 'backend']);
 const active = new Set();
 const recent = new Map();
+const jobs = new Map();
+let lastPoll = 0;
+
+function authorizedWorker(req) {
+  const secret = process.env.OLLAMA_API_KEY;
+  if (process.env.OLLAMA_URL !== 'worker' || !secret) return false;
+  const supplied = Buffer.from(req.get('Authorization') || '');
+  const expected = Buffer.from('Bearer ' + secret);
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+}
+
+export function claimTutorJob(req, res) {
+  if (!authorizedWorker(req)) return res.sendStatus(401);
+  lastPoll = Date.now();
+  for (const [id, job] of jobs) {
+    if (job.claimed) continue;
+    job.claimed = true;
+    return res.json({ id, payload: job.payload });
+  }
+  return res.sendStatus(204);
+}
+
+export function finishTutorJob(req, res) {
+  if (!authorizedWorker(req)) return res.sendStatus(401);
+  const job = jobs.get(req.params.id);
+  if (!job?.claimed) return res.sendStatus(404);
+  const answer = typeof req.body?.answer === 'string' ? req.body.answer.trim().slice(0, 5000) : '';
+  job.finish(answer);
+  return res.sendStatus(204);
+}
+
+function askWorker(payload) {
+  if (Date.now() - lastPoll > 12000) throw new Error('Worker offline');
+  const id = randomUUID();
+  return new Promise(resolve => {
+    const timer = setTimeout(() => jobs.get(id)?.finish(''), 35000);
+    jobs.set(id, {
+      payload, claimed: false,
+      finish(answer) {
+        clearTimeout(timer);
+        jobs.delete(id);
+        resolve(answer);
+      }
+    });
+  });
+}
 
 export async function askLlama(req, res) {
   const url = process.env.OLLAMA_URL;
@@ -26,11 +73,7 @@ export async function askLlama(req, res) {
   try {
     const headers = { 'Content-Type': 'application/json' };
     if (process.env.OLLAMA_API_KEY) headers.Authorization = 'Bearer ' + process.env.OLLAMA_API_KEY;
-    const response = await fetch(new URL('/api/chat', url), {
-      method: 'POST',
-      headers,
-      signal: AbortSignal.timeout(35_000),
-      body: JSON.stringify({
+    const payload = {
         model,
         stream: false,
         options: { num_predict: 450, num_ctx: 2048 },
@@ -38,7 +81,17 @@ export async function askLlama(req, res) {
           { role: 'system', content: 'You are the CodeSaga coding tutor. Answer the learner directly with a concise explanation and a small example when helpful. Adjust the depth to their difficulty. If you are uncertain, say so. You cannot execute code or access learner records.' },
           { role: 'user', content: JSON.stringify({ world, difficulty, mission, question: question.trim() }) }
         ]
-      })
+    };
+    if (url === 'worker') {
+      const answer = await askWorker(payload);
+      if (!answer) throw new Error('No model answer');
+      return res.json({ answer });
+    }
+    const response = await fetch(new URL('/api/chat', url), {
+      method: 'POST',
+      headers,
+      signal: AbortSignal.timeout(35_000),
+      body: JSON.stringify(payload)
     });
     if (!response.ok) throw new Error('Inference failed');
     const answer = (await response.json()).message?.content;

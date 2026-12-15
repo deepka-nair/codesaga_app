@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getOfflineDownloads } from '../services/offlineStorage';
+import sqlEngine from '../services/sqlEngine';
+import pythonEngine from '../services/pythonEngine';
+import javaEngine from '../services/javaEngine';
+import cppEngine from '../services/cppEngine';
+import backendEngine from '../services/backendEngine';
+import frontendEngine from '../services/frontendEngine';
 
 export default function OfflineLibrary() {
   const downloads = Object.values(getOfflineDownloads());
@@ -38,7 +44,7 @@ export default function OfflineLibrary() {
                     <article key={chapter.id} className="offline-library__chapter">
                       <h2>Chapter {chapter.id}: {chapter.title}</h2>
                       {chapter.description && <p>{chapter.description}</p>}
-                      {chapter.missions.map(mission => <OfflineMission key={mission.id} mission={mission} />)}
+                      {chapter.missions.map(mission => <OfflineMission key={mission.id} world={download.world} mission={mission} />)}
                     </article>
                   ))}
                 </div>
@@ -51,7 +57,7 @@ export default function OfflineLibrary() {
   );
 }
 
-function OfflineMission({ mission }) {
+function OfflineMission({ world, mission }) {
   const [selected, setSelected] = useState(null);
   const [result, setResult] = useState(null);
   const options = Array.isArray(mission.options) ? mission.options : [];
@@ -87,6 +93,41 @@ function OfflineMission({ mission }) {
           {result === 'wrong' && <span className="offline-library__wrong">Not quite. Try another option.</span>}
         </div>
       )}
+      {options.length === 0 && <OfflineCodeEditor world={world} mission={mission} />}
+    </div>
+  );
+}
+
+function OfflineCodeEditor({ world, mission }) {
+  const initialCode = mission.template || mission.buggyQuery || mission.buggyCode || mission.initialCode || '';
+  const [code, setCode] = useState(initialCode);
+  const [output, setOutput] = useState(null);
+
+  function runCode() {
+    try {
+      let result;
+      if (world === 'sql') result = sqlEngine.execute(code);
+      else if (world === 'python') result = pythonEngine.execute(code);
+      else if (world === 'java') result = javaEngine.execute(code);
+      else if (world === 'cpp') result = cppEngine.execute(code);
+      else if (world === 'backend') result = backendEngine.execute(code);
+      else if (world === 'frontend') result = frontendEngine.execute(code, '', '');
+      else result = { success: false, error: 'Offline engine unavailable for this world.' };
+      setOutput(result);
+    } catch (error) {
+      setOutput({ success: false, error: error.message || 'Could not run this code offline.' });
+    }
+  }
+
+  return (
+    <div className="offline-library__editor">
+      <label htmlFor={`offline-code-${mission.id}`}>Offline code editor</label>
+      <textarea id={`offline-code-${mission.id}`} value={code} onChange={event => setCode(event.target.value)}
+        placeholder="Write your solution here…" spellCheck="false" />
+      <button type="button" className="offline-library__submit" onClick={runCode}>▶ Run offline</button>
+      {output && <pre className={output.success ? 'offline-library__output' : 'offline-library__output offline-library__output--error'}>
+        {output.success ? (Array.isArray(output.output) ? output.output.join('\n') : String(output.output ?? 'Code executed successfully.')) : (output.error || 'Execution failed.')}
+      </pre>}
     </div>
   );
 }

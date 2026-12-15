@@ -63,7 +63,8 @@ function OfflineMission({ mission }) {
 
   function submit() {
     if (selected === null || !options.length) return;
-    setResult(selected === mission.answerIndex ? 'correct' : 'wrong');
+    const correctIndex = mission.answerIndex ?? mission.correctPair ?? mission.correctOption;
+    setResult(selected === correctIndex ? 'correct' : 'wrong');
   }
 
   return (

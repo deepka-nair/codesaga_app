@@ -7,11 +7,19 @@ import InactivityReminder from '../components/InactivityReminder';
 import audioManager from '../services/audioManager';
 import useStore from '../store/useStore';
 import { finalUnlocked, finishedChapters } from '../utils/finalChallenge';
+import { getOfflineDownloads, saveOfflineWorld, removeOfflineWorld } from '../services/offlineStorage';
+import { SQL_CURRICULUM } from '../data/sqlCurriculum';
+import { PYTHON_CURRICULUM } from '../data/pythonCurriculum';
+import { JAVA_CURRICULUM } from '../data/javaCurriculum';
+import { FRONTEND_CURRICULUM } from '../data/frontendCurriculum';
+import { CPP_CURRICULUM } from '../data/cppCurriculum';
+import { BACKEND_CURRICULUM } from '../data/backendCurriculum';
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const state = useStore();
   const { logout } = state;
+  const [downloads, setDownloads] = React.useState(() => getOfflineDownloads());
 
   const handleLogout = () => {
     audioManager.playBack();
@@ -20,12 +28,12 @@ const Dashboard = () => {
   };
 
   const worlds = [
-    ['sql', 'sql-detective', 'Database Detective City', 'SQL', 'Follow the evidence, query the city database, and solve cases.', 14, '#66e4d0', Database],
-    ['python', 'python-valley', 'Python Valley', 'Python', 'Learn Python fundamentals and build a robot management system.', 12, '#9dde85', Terminal],
-    ['java', 'java-kingdom', 'Java Kingdom', 'Java', 'Explore object-oriented programming and build a grade manager.', 12, '#ffcc77', Coffee],
-    ['frontend', 'web-creator', 'Web Creator City', 'Frontend', 'Build with HTML, CSS, and JavaScript, from first page to dashboard.', 12, '#8dcfff', Globe],
-    ['cpp', 'cpp-arena', 'C++ Cyber Arena', 'C++', 'Work with pointers, classes, and the STL to build a player manager.', 12, '#c1aaff', Code2],
-    ['backend', 'server-fortress', 'Server Fortress', 'Backend', 'Build APIs with Node.js, Express, databases, and authentication.', 12, '#ffaaa7', Server]
+    ['sql', 'sql-detective', 'Database Detective City', 'SQL', 'Follow the evidence, query the city database, and solve cases.', 14, '#66e4d0', Database, SQL_CURRICULUM],
+    ['python', 'python-valley', 'Python Valley', 'Python', 'Learn Python fundamentals and build a robot management system.', 12, '#9dde85', Terminal, PYTHON_CURRICULUM],
+    ['java', 'java-kingdom', 'Java Kingdom', 'Java', 'Explore object-oriented programming and build a grade manager.', 12, '#ffcc77', Coffee, JAVA_CURRICULUM],
+    ['frontend', 'web-creator', 'Web Creator City', 'Frontend', 'Build with HTML, CSS, and JavaScript, from first page to dashboard.', 12, '#8dcfff', Globe, FRONTEND_CURRICULUM],
+    ['cpp', 'cpp-arena', 'C++ Cyber Arena', 'C++', 'Work with pointers, classes, and the STL to build a player manager.', 12, '#c1aaff', Code2, CPP_CURRICULUM],
+    ['backend', 'server-fortress', 'Server Fortress', 'Backend', 'Build APIs with Node.js, Express, databases, and authentication.', 12, '#ffaaa7', Server, BACKEND_CURRICULUM]
   ];
 
   return (
@@ -36,9 +44,12 @@ const Dashboard = () => {
           <span>CodeSaga</span>
         </div>
         <GameHUD />
-        <button className="world-dashboard__logout" onClick={handleLogout}>
-          <LogOut size={16} aria-hidden="true" /> Logout
-        </button>
+        <div className="world-dashboard__actions">
+          <a className="world-dashboard__offline" href="/offline">📥 Offline library</a>
+          <button className="world-dashboard__logout" onClick={handleLogout}>
+            <LogOut size={16} aria-hidden="true" /> Logout
+          </button>
+        </div>
       </header>
 
       <InactivityReminder />
@@ -49,7 +60,7 @@ const Dashboard = () => {
           <p>Learn to code by taking on missions in six programming worlds.</p>
         </div>
         <div className="world-dashboard__grid">
-          {worlds.map(([world, route, name, language, description, total, color, Icon]) => {
+          {worlds.map(([world, route, name, language, description, total, color, Icon, curriculum]) => {
             const progress = state[world + 'Progress'];
             const count = finishedChapters(state, world).length;
             const canOpenFinal = finalUnlocked(state, world);
@@ -79,6 +90,15 @@ const Dashboard = () => {
                   >
                     {canOpenFinal ? 'Final case' : started ? 'Continue' : 'Start learning'} <ArrowRight size={17} aria-hidden="true" />
                   </GameButton>
+                  <button type="button" className="world-card__offline"
+                    onClick={() => {
+                      const next = downloads[world]
+                        ? removeOfflineWorld(world)
+                        : saveOfflineWorld(world, name, curriculum);
+                      setDownloads(next);
+                    }}>
+                    {downloads[world] ? '✓ Downloaded' : '⬇ Download world'}
+                  </button>
                 </div>
               </article>
             );

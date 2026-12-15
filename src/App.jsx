@@ -9,6 +9,7 @@ import SqlWorld from './screens/SqlWorld';
 import Profile from './screens/Profile';
 import CertificateView from './screens/CertificateView';
 import WorldFinal from './screens/WorldFinal';
+import OfflineLibrary from './components/OfflineLibrary';
 
 import PythonWorld from './screens/PythonWorld';
 import JavaWorld from './screens/JavaWorld';
@@ -146,6 +147,7 @@ function App() {
 
       <Routes>
         <Route path="/" element={<Navigate to="/worlds" replace />} />
+        <Route path="/offline" element={<OfflineLibrary />} />
         
         {/* Public Route */}
         <Route path="/login" element={<Login />} />

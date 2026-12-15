@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, BackHandler, Linking, Pressable, StatusBar, StyleSheet, Text, View
+  ActivityIndicator, BackHandler, Linking, Platform, Pressable, StatusBar, StyleSheet, Text, View
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
@@ -65,6 +65,8 @@ function CodeSaga() {
           onNavigationStateChange={state => { canGoBack.current = state.canGoBack; }}
           javaScriptEnabled
           domStorageEnabled
+          cacheEnabled
+          cacheMode={Platform.OS === 'android' ? 'LOAD_CACHE_ELSE_NETWORK' : undefined}
           thirdPartyCookiesEnabled={false}
           mixedContentMode="never"
           allowsBackForwardNavigationGestures
